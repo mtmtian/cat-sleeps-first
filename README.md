@@ -2,6 +2,21 @@
 
 iPhone 上的离线就寝提醒原型。打开 `SleepCat.xcodeproj`，选 `SleepCat` 和一台 iPhone 模拟器运行。最低 iOS 17，便于直接使用 SwiftUI 的 Observation 状态观察和新版 `onChange`。工程用 Swift 6，无第三方包、账号服务或网络请求。
 
+## 文档
+
+| 文件 | 回答什么 |
+|---|---|
+| [AGENTS.md](AGENTS.md) | 协作入口：硬约束、公开仓库守则、怎么改 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 代码怎么分，哪些约束不能破 |
+| [REVIEW.md](REVIEW.md) | 评审要点和踩过的坑 |
+| [docs/product.md](docs/product.md) | 产品规则 |
+| [DECISIONS.md](DECISIONS.md) | 定下来的事和还没定的事 |
+| [docs/collaboration.md](docs/collaboration.md) | 谁管什么，怎么提交和合并 |
+| [ROADMAP.md](ROADMAP.md) | 做到哪一步了 |
+| [docs/assets.md](docs/assets.md) | 素材的来源和许可 |
+
+代码和美术现在没有开源许可，保留所有权利。
+
 ## 从设置到打卡
 
 1. 在右上角分别设置工作日和周末的就寝时间。原型支持 18:00 至次日 05:59。每晚按本地日历归组，正午换晚。例如周五设 00:10，用的是周五的工作日设置，周五 23:40、周六 00:10 和 00:30 都归周五。

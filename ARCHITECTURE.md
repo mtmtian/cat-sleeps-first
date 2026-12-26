@@ -1,0 +1,91 @@
+# 架构
+
+写于 2026-12-27。现在的代码是验证版：只有提醒、呼噜声和打卡记录。连续天数、留灯、礼物、长大这些规则和正式画面还没写。
+
+改了结构或下面的约束，在同一个 PR 里改这页。
+
+## 一句话
+
+一个 SwiftUI 写的 iPhone app，没有服务器。三件事各有一个部件：排提醒、放呼噜声、存记录。界面只负责把它们接起来。
+
+## 目录
+
+| 路径 | 放什么 |
+|---|---|
+| `App/SleepCatApp.swift` | 入口、主画面、设置面板、打卡记录的读写 |
+| `App/BedtimeScheduler.swift` | 提醒：算哪一晚排哪几条，和系统里已排的对账，增删 |
+| `App/Purr.swift` | 呼噜声播放 |
+| `Resources/` | 占位猫图、图标、`purr.m4a`。来源见 [docs/assets.md](docs/assets.md)。这个目录里的文件都会被打进 app |
+| `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件损坏 |
+| `UITests/` | 界面测试：设时间、打卡后起停播放。`NightProbe` 是要等 30 多分钟的整晚实测，默认不跑 |
+| `Tools/` | 生成占位素材的小程序：`Cat.swift` 画占位猫图，`purr.c` 合成占位音 |
+| `docs/` | 产品规则、协作方式、决策记录 |
+
+## 部件
+
+### 提醒
+
+都在 `App/BedtimeScheduler.swift`，分三层，越靠前越不碰系统：
+
+| 名字 | 做什么 | 碰不碰系统 |
+|---|---|---|
+| `BedtimePlanner` | 输入现在的时间和一周七天的就寝时间，输出接下来 14 晚、每晚 3 条的计划 | 不碰，纯计算 |
+| `ReminderReconciler` | 拿计划和系统里已排的比，得出要撤哪些、要补哪些。时间差在 1 秒内的算同一条，不动 | 不碰，纯计算 |
+| `BedtimeScheduler` | 向系统申请权限、增删通知。所有操作排成一队，一个做完再做下一个 | 唯一碰通知中心的地方 |
+
+### 呼噜声
+
+`App/Purr.swift`。用 `AVAudioPlayer` 把 `Resources/purr.m4a` 播一次，播完在回调里收尾。被电话打断或耳机拔掉就停，不自动续播。
+
+### 记录
+
+`RecordStore`，在 `App/SleepCatApp.swift` 里。每晚一条 `{nightID, date}`，全部存成一个 JSON 文件，位置是应用沙盒的 `Library/Application Support/SleepCat/sleep-records.json`。
+
+两套就寝时间存在系统偏好里，键是 `workdayBedtimeMinutes` 和 `weekendBedtimeMinutes`，值是从零点起的分钟数。
+
+### 界面
+
+`SleepCatHomeView`，在 `App/SleepCatApp.swift` 里。一个主画面加一个设置面板。打开 app、回到前台、保存新时间时，各做一次提醒对账。
+
+## 点「一起睡觉」之后
+
+```mermaid
+sequenceDiagram
+    participant U as 你
+    participant V as 主画面
+    participant R as RecordStore
+    participant P as Purr
+    participant S as BedtimeScheduler
+    participant N as 系统通知中心
+    U->>V: 点「一起睡觉」
+    V->>R: 今晚还没记录就写一条
+    V->>P: play()
+    P-->>U: 呼噜声 15 分钟，播完自己停
+    V->>S: markAsleep(现在)
+    S->>N: 撤掉今晚还没发的提醒
+```
+
+## 不能破的约束
+
+1. **一晚从中午算到次日中午。** 就寝时间设成 00:10，属于前一晚。算「哪一晚」只用 `BedtimePlanner.nightDate` 和 `nightIdentifier`，别处不另写一套。
+2. **编号稳定。** 晚的编号是 `cat-night-YYYYMMDD`，通知的编号是晚的编号加 `-before`、`-bedtime` 或 `-lastCall`。同一条通知重排多少次都是同一个编号。
+3. **每晚三条，最多 14 晚 42 条。** 就寝前 30 分钟、到点、到点后 20 分钟。苹果的旧文档写过每个 app 只保留最近 64 条待发通知，新文档没写上限，42 条留了余量。
+4. **就寝时间只接受 18:00 到次日 05:59。**
+5. **打卡只撤当晚剩下的提醒。** 别的晚上不动，已打卡的那晚不再补排。
+6. **呼噜声的时长由文件决定。** 文件长 900 秒，`numberOfLoops = 0`。不用计时器，不用后台任务续播。锁屏后继续播靠 `Info.plist` 里的 `audio` 后台模式和 `.playback` 类别。
+7. **模拟器里不出声。** 播放器音量固定为 0，通知不带提示音。
+8. **记录文件读不出来时不写。** 报错，保留原文件，当晚不写入新记录。
+9. **调试导出只在模拟器的调试版里。** `pending.json`、`delivery.txt`、`playback.log` 用 `#if DEBUG && targetEnvironment(simulator)` 包住，不进正式版。
+10. **不联网。**
+
+## 还没写的
+
+下面是计划，位置只是建议，写的时候以实际为准并更新这页。
+
+| 要加的 | 建议放哪 | 说明 |
+|---|---|---|
+| 规则：连续天数、留灯、礼物、体型 | `App/Rules/`，纯函数 | 输入记录和日历，输出状态。不碰界面，不直接读系统时间。规则见 [docs/product.md](docs/product.md) |
+| 早上的画面、补记 | 主画面的另一个状态 | 三个画面是同一个主页在不同时间的样子 |
+| 提醒的开关 | 设置面板 | 三条各有开关，总开关在第一行 |
+| 记录的导出和导入 | `RecordStore` 旁边 | 换手机、删 app 前用 |
+| 正式的猫和礼物 | `Resources/` | 画风还没定，见 [DECISIONS.md](DECISIONS.md) |
