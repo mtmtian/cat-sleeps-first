@@ -34,15 +34,19 @@ def is_text(data: bytes) -> bool:
 def public_content_problems(text: str) -> list[str]:
     problems: list[str] = []
     private_path = re.compile(r"/(?:Users|home)/[^/\s]+/")
-    email = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.IGNORECASE)
+    email = re.compile(
+        r"[A-Z0-9._%+-]+@"
+        r"(?![23]x(?:~(?:ipad|iphone))?\.(?:png|jpe?g|heic|pdf)(?![A-Z0-9_.-]))"
+        r"[A-Z0-9.-]+\.[A-Z]{2,}",
+        re.IGNORECASE,
+    )
     internal_id = re.compile(r"(?<![A-Za-z0-9])O" + r"\d{2,}(?![A-Za-z0-9])")
     team_id = re.compile(r"\bDEVELOPMENT_TEAM\s*=\s*[A-Z0-9]{10}\b")
-    for label, pattern in (
-        ("local absolute path", private_path),
-        ("personal email address", email),
-        ("internal ticket reference", internal_id),
-        ("signing team identifier", team_id),
-    ):
+    if private_path.search(text):
+        problems.append("local absolute path")
+    if email.search(text):
+        problems.append("personal email address")
+    for label, pattern in (("internal ticket reference", internal_id), ("signing team identifier", team_id)):
         if pattern.search(text):
             problems.append(label)
     return problems
@@ -100,6 +104,21 @@ def in_branch(source: str, position: int, condition: str) -> bool:
     return bool(directives) and directives[-1] == " ".join(f"#if {condition}".split())
 
 
+VOLUME_WRITE = re.compile(
+    r"\b(?P<receiver>\w+)(?P<accessor>[!?]?)\s*\.\s*volume\s*"
+    r"(?P<operator>\+=|-=|\*=|/=|%=|(?<![=!<>])=(?!=))\s*(?P<value>[^\n;]+)"
+)
+
+
+def is_silent_volume_initialization(match: re.Match[str], player_name: str) -> bool:
+    return (
+        match.group("receiver") == player_name
+        and not match.group("accessor")
+        and match.group("operator") == "="
+        and re.fullmatch(r"\s*0(?:\.0+)?\s*", match.group("value")) is not None
+    )
+
+
 def check_simulator_audio() -> list[str]:
     purr = without_comments((ROOT / "App" / "Purr.swift").read_text(encoding="utf-8"))
     scheduler = without_comments((ROOT / "App" / "BedtimeScheduler.swift").read_text(encoding="utf-8"))
@@ -112,7 +131,7 @@ def check_simulator_audio() -> list[str]:
     else:
         name = re.escape(player.group(1))
         play = re.search(rf"\b{name}\s*\.\s*play\s*\(", purr[player.end() :])
-        writes = list(re.finditer(r"\b(\w+)\??\s*\.\s*volume\s*=\s*([^\n;]+)", purr))
+        writes = list(VOLUME_WRITE.finditer(purr))
         simulator_volume = [
             match for match in writes
             if in_branch(purr, match.start(), "targetEnvironment(simulator)")
@@ -120,15 +139,14 @@ def check_simulator_audio() -> list[str]:
         ]
         valid_zero = [
             match for match in simulator_volume
-            if match.group(1) == player.group(1)
-            and re.fullmatch(r"\s*0(?:\.0+)?\s*", match.group(2))
+            if is_silent_volume_initialization(match, player.group(1))
         ]
         if (len(writes) != 1 or len(valid_zero) != 1 or play is None
                 or re.search(r"\.\s*setVolume\s*\(", purr)
                 or valid_zero[0].start() >= player.end() + play.start()):
             problems.append("simulator playback must set zero volume exactly once before starting")
 
-    sound_writes = list(re.finditer(r"\b\w+\s*\.\s*sound\s*=", scheduler))
+    sound_writes = list(re.finditer(r"\b\w+[!?]?\s*\.\s*sound\s*(?<![=!<>])=(?!=)", scheduler))
     if any(
         not in_branch(scheduler, match.start(), "!targetEnvironment(simulator)")
         or scheduler.find("#endif", match.end()) < 0
@@ -148,17 +166,45 @@ def check_simulator_audio() -> list[str]:
 
 
 def self_check_content_rules() -> list[str]:
-    samples = (
+    prohibited = (
         "/Users/" + "example" + "/project",
-        "owner" + "@example.invalid",
+        "owner" + "@" + "example.invalid",
+        "x" + "@2x.example.com",
+        "cat" + "@2x.png.example.com",
         "(O" + "73" + ")",
         "DEVELOPMENT_TEAM = " + "A1B2C3D4E5",
     )
-    return [
+    allowed_images = (
+        "cat" + "@2x.png", "cat" + "@3x.png", "" + "@2x~ipad.png",
+        "猫.图" + "@2x~iphone.jpeg", "icon" + "@3x.heic", "preview" + "@2x.pdf",
+    )
+    problems = [
         "public text patterns did not recognize a synthetic prohibited value"
-        for sample in samples
+        for sample in prohibited
         if not public_content_problems(sample)
     ]
+    problems.extend(
+        "standard image resource name was mistaken for an email address"
+        for sample in allowed_images
+        if "personal email address" in public_content_problems(sample)
+    )
+    volume_samples = {
+        "direct_zero": "track.volume = 0",
+        "increment": "track.volume += 0.1",
+        "forced_unwrap": "player!.volume = 1",
+        "optional_chain": "player?.volume = 1",
+        "comparison": "track.volume == 0",
+    }
+    matches = {name: list(VOLUME_WRITE.finditer(source)) for name, source in volume_samples.items()}
+    if not (len(matches["direct_zero"]) == 1
+            and is_silent_volume_initialization(matches["direct_zero"][0], "track")):
+        problems.append("direct zero volume initialization was rejected by its self-check")
+    for name in ("increment", "forced_unwrap", "optional_chain"):
+        if len(matches[name]) != 1 or is_silent_volume_initialization(matches[name][0], "track"):
+            problems.append("volume mutation self-check missed an unsafe write form")
+    if matches["comparison"]:
+        problems.append("volume comparison was misclassified as an assignment")
+    return problems
 
 
 def check_hook_environment() -> list[str]:
