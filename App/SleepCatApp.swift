@@ -285,9 +285,7 @@ private struct SleepCatHomeView: View {
         let calendar = Calendar.current
         let target = SleepRules.target(for: now, weekdayMinutes: schedules, calendar: calendar)
         let record = SleepRecord(date: now, target: target, calendar: calendar)
-        if !completedNightIDs.contains(record.nightID) {
-            var updated = records
-            updated.insert(record, at: 0)
+        if let updated = SleepRules.recording(records: records, candidate: record, calendar: calendar) {
             do { try RecordStore.save(updated); records = updated }
             catch { errorMessage = "晚安记录暂时没存好，请再点一次。"; return }
         }

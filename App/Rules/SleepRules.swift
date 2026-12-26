@@ -69,6 +69,8 @@ struct NightProgress: Equatable {
 }
 
 enum SleepRules {
+    private static let onTimeWindow: ClosedRange<TimeInterval> = -7200...1800
+
     private static let gifts: [(night: Int, name: String)] = [
         (1, "猫窝"), (3, "阿贝贝"), (5, "逗猫棒"), (7, "小夜灯"),
         (10, "毛线球"), (14, "月亮抱枕"), (21, "猫爬架"), (30, "窗边吊床")
@@ -110,6 +112,25 @@ enum SleepRules {
         return Set(records.map { BedtimePlanner.nightIdentifier(for: recordedNight(of: $0, calendar: calendar), calendar: labels) })
     }
 
+    // Returns nil when the existing history should be left untouched.
+    static func recording(records: [SleepRecord], candidate: SleepRecord, calendar: Calendar) -> [SleepRecord]? {
+        let candidateNight = recordedNight(of: candidate, calendar: calendar)
+        guard let index = records.firstIndex(where: {
+            recordedNight(of: $0, calendar: calendar) == candidateNight
+        }) else {
+            return [candidate] + records
+        }
+
+        guard let previousTarget = records[index].target,
+              records[index].date.timeIntervalSince(previousTarget) < onTimeWindow.lowerBound,
+              let target = candidate.target,
+              onTimeWindow.contains(candidate.date.timeIntervalSince(target)) else { return nil }
+
+        var updated = records
+        updated[index] = candidate
+        return updated
+    }
+
     static func progress(records: [SleepRecord], through now: Date, calendar: Calendar) -> NightProgress {
         let byNight = Dictionary(records.map { (recordedNight(of: $0, calendar: calendar), $0) }, uniquingKeysWith: { first, _ in first })
         let currentDay = nightDay(at: now, offset: calendar.timeZone.secondsFromGMT(for: now))
@@ -132,7 +153,7 @@ enum SleepRules {
 
             let record = byNight[day]
             if let record, let target = record.target,
-               (-7200...1800).contains(record.date.timeIntervalSince(target)) {
+               onTimeWindow.contains(record.date.timeIntervalSince(target)) {
                 streak += 1
                 onTimeTotal += 1
                 if lastWasMiss && day == currentDay { welcomedBack = true }
