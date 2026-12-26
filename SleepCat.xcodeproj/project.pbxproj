@@ -1,0 +1,262 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		AAAAAAAAAAAAAAAAAAAAAAA1 = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2730; TargetAttributes = { AAAAAAAAAAAAAAAAAAAAAA11 = { TestTargetID = AAAAAAAAAAAAAAAAAAAAAA10; }; AAAAAAAAAAAAAAAAAAAAAA12 = { TestTargetID = AAAAAAAAAAAAAAAAAAAAAA10; }; }; };
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAA100;
+			developmentRegion = "zh-Hans";
+			knownRegions = ("zh-Hans", en, Base);
+			mainGroup = AAAAAAAAAAAAAAAAAAAAAAA2;
+			productRefGroup = AAAAAAAAAAAAAAAAAAAAAAA3;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AAAAAAAAAAAAAAAAAAAAAA10, AAAAAAAAAAAAAAAAAAAAAA11, AAAAAAAAAAAAAAAAAAAAAA12, );
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA2 = {
+			isa = PBXGroup;
+			children = (AAAAAAAAAAAAAAAAAAAAAA20, AAAAAAAAAAAAAAAAAAAAAA21, AAAAAAAAAAAAAAAAAAAAAA22, AAAAAAAAAAAAAAAAAAAAAA23, AAAAAAAAAAAAAAAAAAAAAAA4, AAAAAAAAAAAAAAAAAAAAAAA3, );
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA3 = {
+			isa = PBXGroup;
+			children = (AAAAAAAAAAAAAAAAAAAAAA30, AAAAAAAAAAAAAAAAAAAAAA31, AAAAAAAAAAAAAAAAAAAAAA32, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA4 = {
+			isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA23 = {
+			isa = PBXFileSystemSynchronizedRootGroup; path = Resources; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAA100 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AAAAAAAAAAAAAAAAAAAAA110, AAAAAAAAAAAAAAAAAAAAA120, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAA110 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 6.0;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				CODE_SIGN_STYLE = Automatic;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ONLY_ACTIVE_ARCH = YES;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAA120 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 6.0;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				CODE_SIGN_STYLE = Automatic;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 0.1;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA10 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAA101;
+			buildPhases = (AAAAAAAAAAAAAAAAAAAAAA40, AAAAAAAAAAAAAAAAAAAAAA50, AAAAAAAAAAAAAAAAAAAAAA60, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (AAAAAAAAAAAAAAAAAAAAAA20, AAAAAAAAAAAAAAAAAAAAAA23, );
+			name = SleepCat;
+			productName = SleepCat;
+			productReference = AAAAAAAAAAAAAAAAAAAAAA30;
+			productType = "com.apple.product-type.application";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA20 = {
+			isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA30 = {
+			isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SleepCat.app; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA40 = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA50 = {
+			isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA60 = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAA101 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AAAAAAAAAAAAAAAAAAAAA111, AAAAAAAAAAAAAAAAAAAAA121, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAA111 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = local.purrnight.SleepCat;
+				INFOPLIST_FILE = Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAA121 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = local.purrnight.SleepCat;
+				INFOPLIST_FILE = Info.plist;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA11 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAA102;
+			buildPhases = (AAAAAAAAAAAAAAAAAAAAAA41, AAAAAAAAAAAAAAAAAAAAAA51, AAAAAAAAAAAAAAAAAAAAAA61, );
+			buildRules = ();
+			dependencies = (AAAAAAAAAAAAAAAAAAAAAA71, );
+			fileSystemSynchronizedGroups = (AAAAAAAAAAAAAAAAAAAAAA21, );
+			name = SleepCatTests;
+			productName = SleepCatTests;
+			productReference = AAAAAAAAAAAAAAAAAAAAAA31;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA21 = {
+			isa = PBXFileSystemSynchronizedRootGroup; path = Tests; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA31 = {
+			isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SleepCatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA41 = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA51 = {
+			isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA61 = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA71 = {
+			isa = PBXTargetDependency; target = AAAAAAAAAAAAAAAAAAAAAA10; targetProxy = AAAAAAAAAAAAAAAAAAAAAA81;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA81 = {
+			isa = PBXContainerItemProxy; containerPortal = AAAAAAAAAAAAAAAAAAAAAAA1; proxyType = 1; remoteGlobalIDString = AAAAAAAAAAAAAAAAAAAAAA10; remoteInfo = SleepCat;
+		};
+		AAAAAAAAAAAAAAAAAAAAA102 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AAAAAAAAAAAAAAAAAAAAA112, AAAAAAAAAAAAAAAAAAAAA122, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAA112 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = local.purrnight.SleepCatTests;
+				GENERATE_INFOPLIST_FILE = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SleepCat.app/SleepCat";
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAA122 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = local.purrnight.SleepCatTests;
+				GENERATE_INFOPLIST_FILE = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SleepCat.app/SleepCat";
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA12 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAA103;
+			buildPhases = (AAAAAAAAAAAAAAAAAAAAAA42, AAAAAAAAAAAAAAAAAAAAAA52, AAAAAAAAAAAAAAAAAAAAAA62, );
+			buildRules = ();
+			dependencies = (AAAAAAAAAAAAAAAAAAAAAA72, );
+			fileSystemSynchronizedGroups = (AAAAAAAAAAAAAAAAAAAAAA22, );
+			name = SleepCatUI;
+			productName = SleepCatUI;
+			productReference = AAAAAAAAAAAAAAAAAAAAAA32;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA22 = {
+			isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA32 = {
+			isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SleepCatUI.xctest; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA42 = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA52 = {
+			isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA62 = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA72 = {
+			isa = PBXTargetDependency; target = AAAAAAAAAAAAAAAAAAAAAA10; targetProxy = AAAAAAAAAAAAAAAAAAAAAA82;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA82 = {
+			isa = PBXContainerItemProxy; containerPortal = AAAAAAAAAAAAAAAAAAAAAAA1; proxyType = 1; remoteGlobalIDString = AAAAAAAAAAAAAAAAAAAAAA10; remoteInfo = SleepCat;
+		};
+		AAAAAAAAAAAAAAAAAAAAA103 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AAAAAAAAAAAAAAAAAAAAA113, AAAAAAAAAAAAAAAAAAAAA123, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAA113 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = local.purrnight.SleepCatUI;
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = SleepCat;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAA123 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = local.purrnight.SleepCatUI;
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = SleepCat;
+			};
+			name = Release;
+		};
+	};
+	rootObject = AAAAAAAAAAAAAAAAAAAAAAA1;
+}

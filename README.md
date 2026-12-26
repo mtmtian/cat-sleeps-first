@@ -1,0 +1,58 @@
+# 猫先睡了
+
+iPhone 上的离线就寝提醒原型。打开 `SleepCat.xcodeproj`，选 `SleepCat` 和一台 iPhone 模拟器运行。最低 iOS 17，便于直接使用 SwiftUI 的 Observation 状态观察和新版 `onChange`。工程用 Swift 6，无第三方包、账号服务或网络请求。
+
+## 从设置到打卡
+
+1. 在右上角分别设置工作日和周末的就寝时间。原型支持 18:00 至次日 05:59。每晚按本地日历归组，正午换晚。例如周五设 00:10，用的是周五的工作日设置，周五 23:40、周六 00:10 和 00:30 都归周五。
+2. 点「开启三条提醒」允许通知。每次打开、回到前台或保存新时间时，从系统读回待发请求，先撤销失效和改时的条目，再补齐缺项。最多预排 14 晚 42 条。错过的提醒不补发，打卡当晚不再排。持续两周不开 App 不会无限续排。系统专注模式、摘要、通知权限和预览设置会影响送达和展示。
+3. 点通知进入 App。点「一起睡觉」才打卡，同时开始播放。无需通知权限也能打卡。最近显示五晚，重复点击保留本晚首次记录，播放中不会叠音。可以手动停止，来电中断或旧音频设备断开时停止。
+4. 记录保存在应用沙盒 `Library/Application Support/SleepCat/sleep-records.json`，两个时间存放在本机偏好里。覆盖安装需一直用同一个开发团队和 Bundle Identifier。删除应用会丢失本地数据。两台设备各自保存。
+
+## 本地验证
+
+先用 `xcrun simctl list devices available` 确认 iPhone 模拟器，设置 `SIM` 为对应 UUID。命令在仓库根目录执行。默认测试包含排程测试和真实点击、手动停止播放的界面测试，会写入该模拟器的本晚记录。
+
+```sh
+dest="platform=iOS Simulator,id=$SIM"
+timeout 200 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" build
+timeout 300 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" -parallel-testing-enabled NO test
+```
+
+完整的通知测试使用单独的空白模拟器。按当地时间选择夜间运行，确保 32 分钟后的目标时间和现在都处于同一晚且在支持范围内。下例会把两套就寝时间都设成 32 分钟后，等系统弹出第一条横幅再点「一起睡觉」，完整等待 15 分钟。要单独检查重启时的记录和剩余 39 条，请在另一台新模拟器用 `testNotificationAndRelaunch` 替换 `testNight`。两个检查各自需要空白状态。
+
+```sh
+timeout 1300 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
+  -destination "platform=iOS Simulator,id=$FRESH_SIM" -parallel-testing-enabled NO \
+  -only-testing:SleepCatUI/NightProbe/testNight 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG P0_LIVE' \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
+  -maximum-test-execution-time-allowance 1200 test
+```
+
+Debug 模拟器的应用容器 `Documents` 内有 `pending.json`、`delivery.txt` 和 `playback.log`。依次是系统待发列表、前台投递事件、真实播放回调。用 `xcrun simctl get_app_container "$FRESH_SIM" local.purrnight.SleepCat data` 定位。真机需另外检查断网、实际锁屏通知、锁屏听感和签名覆盖。
+
+## 静音试播与替换录音
+
+模拟器每次播放前把播放器音量设为 0，新排的通知也不带提示音。无需改 Mac 音量。使用重新构建的版本，检查 `playback.log` 开始行含 `playing=true volume=0.0`，结束行含 `audioPlayerDidFinishPlaying success=true playing=false`，用 `elapsed` 核对是否约 900 秒。真机保留正常音量和通知提示音，锁屏播放仍需真机验证。
+
+合成音只验证播放流程。选定有授权的小猫踩奶真实录音后，把成品同名覆盖到 `Resources/purr.m4a`，重新构建安装即可，无需改代码或工程。保留录音来源和许可，按要求署名。下列规格针对打包成品，原始录音可保留原格式。
+
+- M4A 容器，单条 AAC 音轨，24 kHz，单声道，全长 900 秒，最后 45 秒在文件内渐弱至静音。
+- 项目为控制安装包体积，约定单文件上限 12 MiB（12,582,912 字节），可按 96 kb/s 编码。用 `afinfo Resources/purr.m4a` 和 `stat -f %z Resources/purr.m4a` 核对音轨和大小，用波形检查结尾。此上限是项目预算。
+
+## 声音与图片的来源和许可
+
+`Tools/purr.c` 为本项目编写，以低频振动、呼吸包络和滤波噪声直接合成占位呼噜声。没有采样、旋律、外部音效库或第三方授权要求，项目可自行使用、修改和商用。文件为单声道 AAC，24 kHz，900 秒。开头 2 秒渐入，最后 45 秒渐弱。播放器启用系统音频后台模式，文件播放一次，依靠播放结束回调释放音频会话，无循环和后台定时器。
+
+图片和图标由本项目的 `Tools/Cat.swift` 用几何图形绘制，亦无第三方素材。macOS 下按需重新生成以下资源，建议先在空白目录比较结果。
+
+```sh
+work=$(mktemp -d)
+clang -O2 Tools/purr.c -o "$work/synth"
+"$work/synth" | python3 -c 'import sys,wave; w=wave.open(sys.argv[1],"wb"); w.setparams((1,2,24000,0,"NONE","")); w.writeframes(sys.stdin.buffer.read()); w.close()' "$work/purr.wav"
+afconvert -f m4af -d aac -b 48000 "$work/purr.wav" "$work/purr.m4a"
+afinfo "$work/purr.m4a"
+swift Tools/Cat.swift
+```
+
+生成的占位音仅用于复现，勿覆盖选定的真实录音。绘图脚本直接写入 `Resources` 和其中的图标集。
