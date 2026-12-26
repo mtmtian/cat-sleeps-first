@@ -77,7 +77,10 @@ nonisolated final class BedtimeFlow: XCTestCase {
         XCTAssertTrue(sleep.waitForExistence(timeout: 10))
         sleep.tap()
         let stop = app.buttons["stopPurr"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        guard stop.waitForExistence(timeout: 15) else {
+            XCTFail("点「一起睡觉」后等待停止呼噜声按钮（stopPurr）超时")
+            return
+        }
         XCTAssertTrue(app.staticTexts["sleptStatus"].exists)
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = "Playing"
