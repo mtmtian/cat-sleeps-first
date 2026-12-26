@@ -54,6 +54,22 @@ nonisolated final class BedtimeFlow: XCTestCase {
     }
 
     @MainActor
+    func testHomeShowsSleepRuleProgress() {
+        let app = XCUIApplication()
+        app.launch()
+        for (identifier, label) in [("streakText", "连续按时"), ("lampText", "这周的灯"),
+                                    ("giftsText", "已经得到"), ("nextGiftText", "礼物"), ("sizeText", "体型")] {
+            let text = app.staticTexts[identifier]
+            XCTAssertTrue(text.waitForExistence(timeout: 10), "Missing rule label: \(identifier)")
+            XCTAssertTrue(text.label.contains(label), text.label)
+        }
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "Sleep rule progress"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    @MainActor
     func testCheckInStartsAndStopsPurr() throws {
         let app = XCUIApplication()
         app.launch()

@@ -46,12 +46,6 @@ final class SleepCatDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
     }
 }
 
-struct SleepRecord: Codable, Identifiable {
-    let nightID: String
-    let date: Date
-    var id: String { nightID }
-}
-
 enum RecordStore {
     private static var fileURL: URL {
         let directory = URL.applicationSupportDirectory.appending(path: "SleepCat", directoryHint: .isDirectory)
@@ -99,12 +93,18 @@ private struct SleepCatHomeView: View {
         BedtimePlanner.weekdayMinutes(workday: workdayMinutes, weekend: weekendMinutes)
     }
 
-    private var completedNightIDs: Set<String> { Set(records.map(\.nightID)) }
-    private var currentNightID: String { BedtimePlanner.nightIdentifier(containing: .now) }
-    private var hasSleptTonight: Bool { records.contains { $0.nightID == currentNightID } }
+    private var completedNightIDs: Set<String> { SleepRules.completedNightIDs(records: records, calendar: .current) }
 
     var body: some View {
-        ZStack {
+        TimelineView(.everyMinute) { context in
+            home(at: context.date)
+        }
+    }
+
+    private func home(at now: Date) -> some View {
+        let currentNightID = BedtimePlanner.nightIdentifier(containing: now)
+        let progress = SleepRules.progress(records: records, through: now, calendar: .current)
+        return ZStack {
             Color(red: 0.055, green: 0.075, blue: 0.105).ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 22) {
@@ -122,7 +122,7 @@ private struct SleepCatHomeView: View {
                         catIllustration
                             .resizable().scaledToFit().frame(width: 260, height: 260)
                             .accessibilityLabel("蜷起来睡着的猫")
-                        Text(purr.isPlaying ? "猫已经睡着啦" : "今晚也早点休息吧")
+                        Text(progress.welcomedBack ? "欢迎回来" : (purr.isPlaying ? "猫已经睡着啦" : "今晚也早点休息吧"))
                             .font(.system(size: 25, weight: .medium, design: .rounded))
                         Text("工作日 \(timeText(workdayMinutes))  ·  周末 \(timeText(weekendMinutes))")
                             .font(.subheadline).foregroundStyle(.white.opacity(0.66))
@@ -138,7 +138,7 @@ private struct SleepCatHomeView: View {
                     .foregroundStyle(Color(red: 0.12, green: 0.08, blue: 0.06))
                     .accessibilityIdentifier("sleep")
 
-                    if hasSleptTonight {
+                    if completedNightIDs.contains(currentNightID) {
                         Text("已打卡 · 呼噜声播放 15 分钟，结尾渐弱")
                             .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                             .accessibilityIdentifier("sleptStatus")
@@ -151,6 +151,18 @@ private struct SleepCatHomeView: View {
                     }
 
                     reminderControl
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("连续按时 \(progress.streak) 晚").accessibilityIdentifier("streakText")
+                        Text("这周的灯：\(progress.lampAvailable ? "还在" : "用掉了")").accessibilityIdentifier("lampText")
+                        Text("已经得到：\(progress.gifts.isEmpty ? "还没有礼物" : progress.gifts.joined(separator: "、"))").accessibilityIdentifier("giftsText")
+                        Text(progress.nightsToNextGift == 0 ? "礼物都收齐啦" : "离下一件礼物还差 \(progress.nightsToNextGift) 晚").accessibilityIdentifier("nextGiftText")
+                        Text("体型：\(progress.size.rawValue)").accessibilityIdentifier("sizeText")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.72))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("最近的晚安").font(.headline)
@@ -270,10 +282,12 @@ private struct SleepCatHomeView: View {
             return
         }
         let now = Date.now
-        let nightID = BedtimePlanner.nightIdentifier(containing: now)
-        if !records.contains(where: { $0.nightID == nightID }) {
+        let calendar = Calendar.current
+        let target = SleepRules.target(for: now, weekdayMinutes: schedules, calendar: calendar)
+        let record = SleepRecord(date: now, target: target, calendar: calendar)
+        if !completedNightIDs.contains(record.nightID) {
             var updated = records
-            updated.insert(SleepRecord(nightID: nightID, date: now), at: 0)
+            updated.insert(record, at: 0)
             do { try RecordStore.save(updated); records = updated }
             catch { errorMessage = "晚安记录暂时没存好，请再点一次。"; return }
         }
@@ -302,7 +316,7 @@ private struct SleepCatHomeView: View {
         Task {
             do {
                 let allowed = try await scheduler.requestPermissionAndSchedule(weekdayMinutes: schedules,
-                                                                               completedNightIDs: completedNightIDs)
+                                                                               records: records)
                 notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                 guard allowed else { errorMessage = "通知权限未开启，可以稍后在系统设置里打开。"; return }
                 pendingCount = await scheduler.pendingRequests().count
@@ -317,7 +331,7 @@ private struct SleepCatHomeView: View {
         guard let scheduler else { return }
         notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         do {
-            try await scheduler.refresh(weekdayMinutes: schedules, completedNightIDs: completedNightIDs)
+            try await scheduler.refresh(weekdayMinutes: schedules, records: records)
             pendingCount = await scheduler.pendingRequests().count
         }
         catch { errorMessage = "提醒没有更新，请稍后再试。" }
