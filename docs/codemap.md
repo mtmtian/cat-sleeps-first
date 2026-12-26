@@ -45,13 +45,6 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 
 - struct `SleepScheduleTests` (L6)
 
-### `Tools/Cat.swift` (swift)
-
-- function `render` (L4)
-- function `render::color` (L9)
-- function `render::oval` (L13)
-- function `render::curve` (L17)
-
 ### `Tools/purr.c` (c)
 
 - function `main` (L6)
