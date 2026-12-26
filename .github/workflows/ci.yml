@@ -31,7 +31,7 @@ jobs:
 
           if ! device=$(create_simulator); then
             echo 'Simulator creation failed. Check available runtimes and retry creation once.'
-            xcrun simctl list runtimes available
+            xcrun simctl list runtimes available || echo 'Unable to list runtimes. Retrying creation.'
             device=$(create_simulator)
           fi
           xcrun simctl bootstatus "$device" -b
