@@ -1,0 +1,10 @@
+#!/bin/sh
+set -u
+
+command -v codegraph >/dev/null 2>&1 || exit 0
+if [ -f .codegraph/codegraph.db ]; then
+    codegraph sync -q >/dev/null 2>&1 || true
+else
+    codegraph init . --yes >/dev/null 2>&1 || true
+fi
+exit 0

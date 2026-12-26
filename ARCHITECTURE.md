@@ -12,14 +12,18 @@
 
 | 路径 | 放什么 |
 |---|---|
-| `App/SleepCatApp.swift` | 入口、主画面、设置面板、打卡记录的读写 |
+| `App/SleepCatApp.swift` | SwiftUI 入口、通知展示 delegate、主画面、设置面板、打卡记录的读写 |
 | `App/BedtimeScheduler.swift` | 提醒：算哪一晚排哪几条，和系统里已排的对账，增删 |
 | `App/Purr.swift` | 呼噜声播放 |
 | `Resources/` | 占位猫图、图标、`purr.m4a`。来源见 [docs/assets.md](docs/assets.md)。这个目录里的文件都会被打进 app |
 | `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件损坏 |
-| `UITests/` | 界面测试：设时间、打卡后起停播放。`NightProbe` 是要等 30 多分钟的整晚实测，默认不跑 |
+| `UITests/` | 界面测试打开设置、检查两个时间选择器并保存，另测打卡后起停播放。`NightProbe` 仅在模拟器定义 `P0_LIVE` 时编译，默认不跑 |
+| `SleepCat.xcodeproj/` | app、单元测试和界面测试 target，以及共享 scheme |
+| `.github/workflows/ci.yml` | PR 和 `main` 推送时的 build、默认测试和代码地图检查 |
 | `Tools/` | 生成占位素材的小程序：`Cat.swift` 画占位猫图，`purr.c` 合成占位音 |
 | `docs/` | 产品规则、协作方式、决策记录 |
+| `.githooks/` | 按 [AGENTS.md](AGENTS.md) 启用后，提交、合并和切分支时刷新本地 CodeGraph 索引 |
+| `Tools/update_codemap.py` | 在临时目录为已跟踪的 Swift 和 C 源文件建立独立索引，生成[代码地图](docs/codemap.md)。CI 用 `--check` 比对，不写回 |
 
 ## 部件
 
@@ -30,8 +34,8 @@
 | 名字 | 做什么 | 碰不碰系统 |
 |---|---|---|
 | `BedtimePlanner` | 输入现在的时间和一周七天的就寝时间，输出接下来 14 晚、每晚 3 条的计划 | 不碰，纯计算 |
-| `ReminderReconciler` | 拿计划和系统里已排的比，得出要撤哪些、要补哪些。时间差在 1 秒内的算同一条，不动 | 不碰，纯计算 |
-| `BedtimeScheduler` | 向系统申请权限、增删通知。所有操作排成一队，一个做完再做下一个 | 唯一碰通知中心的地方 |
+| `ReminderReconciler` | 拿计划和系统里已排的比，得出要撤哪些、要补哪些。时间差严格小于 1 秒的算同一条，不动 | 不碰，纯计算 |
+| `BedtimeScheduler` | 申请权限并排程、刷新和撤销都用 `serialize` 等上一项任务结束。读取待发列表无需排队 | 负责申请权限和增删请求。主画面也会直接读通知权限，`SleepCatDelegate` 处理前台展示 |
 
 ### 呼噜声
 
@@ -60,10 +64,12 @@ sequenceDiagram
     U->>V: 点「一起睡觉」
     V->>R: 今晚还没记录就写一条
     V->>P: play()
-    P-->>U: 呼噜声 15 分钟，播完自己停
+    P-->>U: 开始播放，最长 15 分钟
     V->>S: markAsleep(现在)
     S->>N: 撤掉今晚还没发的提醒
 ```
+
+写入当晚记录失败时，界面显示错误并停止流程，不播放呼噜声，也不撤提醒。记录成功后才开始播放并异步撤掉当晚剩余提醒；界面不会等待 15 分钟播放结束。
 
 ## 不能破的约束
 

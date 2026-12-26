@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS build and default tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' build; then
+            echo 'build exit code: 0'
+          else
+            status=$?
+            echo "build exit code: $status"
+            exit "$status"
+          fi
+      - name: Run default tests
+        run: |
+          if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
+            -parallel-testing-enabled NO test; then
+            echo 'default test exit code: 0'
+          else
+            status=$?
+            echo "default test exit code: $status"
+            exit "$status"
+          fi
+
+  codemap:
+    name: CodeGraph map is current
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build CodeGraph index
+        run: npm install --global @colbymchenry/codegraph@1.6.2
+      - name: Check committed code map
+        run: python3 Tools/update_codemap.py --check

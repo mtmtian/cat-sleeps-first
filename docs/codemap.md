@@ -1,0 +1,83 @@
+# 代码地图
+
+由 `Tools/update_codemap.py` 从 CodeGraph 本机索引生成。
+提交前需更新此文件；GitHub Actions 会检查它与代码一致。
+CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明式绑定可能未完整呈现。
+
+## 源文件与主要类型
+
+### `App/BedtimeScheduler.swift` (swift)
+
+- enum `ReminderMoment` (L4)
+- struct `PlannedReminder` (L26)
+- struct `ExistingReminder` (L35)
+- struct `ReminderChanges` (L40)
+- struct `PendingSnapshot` (L45)
+- enum `ReminderReconciler` (L52)
+- enum `BedtimePlanner` (L68)
+- class `BedtimeScheduler` (L146)
+
+### `App/Purr.swift` (swift)
+
+- class `Purr` (L5)
+
+### `App/SleepCatApp.swift` (swift)
+
+- struct `SleepCatApp` (L5)
+- class `SleepCatDelegate` (L16)
+- struct `SleepRecord` (L49)
+- enum `RecordStore` (L55)
+- struct `SleepCatHomeView` (L82)
+
+### `Tests/SleepScheduleTests.swift` (swift)
+
+- struct `SleepScheduleTests` (L5)
+
+### `Tools/Cat.swift` (swift)
+
+- function `render` (L4)
+- function `render::color` (L9)
+- function `render::oval` (L13)
+- function `render::curve` (L17)
+
+### `Tools/purr.c` (c)
+
+- function `main` (L6)
+
+### `UITests/BedtimeFlow.swift` (swift)
+
+- class `BedtimeFlow` (L4)
+
+### `UITests/NightProbe.swift` (swift)
+
+- class `NightProbe` (L5)
+
+## 已识别的调用关系
+
+- `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
+- `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/BedtimeScheduler.swift` `BedtimeScheduler::markAsleep`
+- `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/BedtimeScheduler.swift` `BedtimeScheduler::pendingRequests`
+- `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/BedtimeScheduler.swift` `BedtimeScheduler::exportPending`
+- `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/Purr.swift` `Purr::play`
+- `App/SleepCatApp.swift` `SleepCatHomeView::enableReminders` → `App/BedtimeScheduler.swift` `BedtimeScheduler::requestPermissionAndSchedule`
+- `App/SleepCatApp.swift` `SleepCatHomeView::enableReminders` → `App/BedtimeScheduler.swift` `BedtimeScheduler::pendingRequests`
+- `App/SleepCatApp.swift` `SleepCatHomeView::enableReminders` → `App/BedtimeScheduler.swift` `BedtimeScheduler::exportPending`
+- `App/SleepCatApp.swift` `SleepCatHomeView::refreshSchedule` → `App/BedtimeScheduler.swift` `BedtimeScheduler::refresh`
+- `App/SleepCatApp.swift` `SleepCatHomeView::refreshSchedule` → `App/BedtimeScheduler.swift` `BedtimeScheduler::pendingRequests`
+- `App/SleepCatApp.swift` `SleepCatHomeView::refreshSchedule` → `App/BedtimeScheduler.swift` `BedtimeScheduler::exportPending`
+- `App/SleepCatApp.swift` `SleepCatHomeView::saveSettings` → `App/BedtimeScheduler.swift` `BedtimePlanner::isAllowedBedtime`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::plansFourteenNightsWithFortyTwoUniqueIdentifiers` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::afterMidnightBedtimeBelongsToPreviousNight` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::afterMidnightBedtimeBelongsToPreviousNight` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::bedtimeUsesCalendarDayAcrossSpringDSTAndNightOwnershipIsCentralized` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::bedtimeUsesCalendarDayAcrossSpringDSTAndNightOwnershipIsCentralized` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::invalidSettingsProduceNoReminderPlan` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::invalidSettingsProduceNoReminderPlan` → `App/BedtimeScheduler.swift` `BedtimePlanner::isAllowedBedtime`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::invalidSettingsProduceNoReminderPlan` → `App/BedtimeScheduler.swift` `BedtimePlanner::weekdayMinutes`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::corruptRecordFileThrowsAndKeepsOriginalBytes` → `App/SleepCatApp.swift` `RecordStore::load`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::changingTheTimeProducesStableUniqueRequests` → `App/BedtimeScheduler.swift` `ReminderReconciler::changes`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::changingTheTimeProducesStableUniqueRequests` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::completingTheCurrentNightRemovesItAndPreservesTheNextNight` → `App/BedtimeScheduler.swift` `ReminderReconciler::changes`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::completingTheCurrentNightRemovesItAndPreservesTheNextNight` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::returningAfterANightFillsOneMissingRequestAndTheNewNightOnlyOnce` → `App/BedtimeScheduler.swift` `ReminderReconciler::changes`
+- `Tests/SleepScheduleTests.swift` `SleepScheduleTests::returningAfterANightFillsOneMissingRequestAndTheNewNightOnlyOnce` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
