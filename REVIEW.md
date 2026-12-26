@@ -47,6 +47,8 @@
 
 ## 工程
 
+- PR 和推送到 `main` 会运行 iOS build、默认测试，并检查 `docs/codemap.md` 是否已更新。
+- 改代码后更新 [代码地图](docs/codemap.md)；检查按 CodeGraph 能识别的静态符号和调用关系生成。
 - `App/`、`Resources/`、`Tests/`、`UITests/` 是 Xcode 的同步目录，放进去的文件会自动编进对应的目标。说明文档、过程文件不要放在这四个目录里。
 
 ## 公开仓库
