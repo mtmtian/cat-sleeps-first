@@ -64,7 +64,9 @@ Debug 模拟器的应用容器 `Documents` 内有 `pending.json`、`delivery.txt
 
 呼噜声取自 Purrfect Sounds，来源、投稿署名和许可原文见[素材表](docs/assets.md)。播放器启用系统音频后台模式，文件播放一次，依靠播放结束回调释放音频会话，无循环和后台定时器。
 
-占位猫图和图标由本项目的 `Tools/Cat.swift` 用几何图形绘制。`Tools/purr.c` 只用于复现早期的合成占位音。以下命令在 macOS 上把占位音写到临时目录，绘图脚本则会直接覆盖 `Resources` 下的猫图和图标。
+主画面和三条提醒共用一张透明底的贴纸版睡猫图。猫图和 app 图标都是团队原创静态图。以后调整画风时，按[素材表](docs/assets.md)里的路径和规格同名替换两张 PNG，更新来源后重新构建。新排的提醒会用新图，覆盖安装前已排好且时间没变的提醒可能仍显示旧图。
+
+`Tools/purr.c` 只用于复现早期的合成占位音。以下命令在 macOS 上把占位音写到临时目录。
 
 ```sh
 work=$(mktemp -d)
@@ -72,7 +74,6 @@ clang -O2 Tools/purr.c -o "$work/synth"
 "$work/synth" | python3 -c 'import sys,wave; w=wave.open(sys.argv[1],"wb"); w.setparams((1,2,24000,0,"NONE","")); w.writeframes(sys.stdin.buffer.read()); w.close()' "$work/purr.wav"
 afconvert -f m4af -d aac -b 48000 "$work/purr.wav" "$work/purr.m4a"
 afinfo "$work/purr.m4a"
-swift Tools/Cat.swift
 ```
 
 请勿用临时目录里的合成音覆盖打包的真实录音。
