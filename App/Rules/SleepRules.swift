@@ -6,22 +6,32 @@ struct SleepRecord: Codable, Identifiable, Equatable {
     let target: Date?
     let isBackfill: Bool
 
+    // Preserve the wall clock of the tap even if the phone later changes calendar or zone.
+    fileprivate let utcOffset: Int?
     var id: String { nightID }
 
-    init(nightID: String, date: Date, target: Date?, isBackfill: Bool = false) {
+    init(date: Date, target: Date?, calendar: Calendar, isBackfill: Bool = false) {
+        self.init(nightID: BedtimePlanner.nightIdentifier(containing: date, calendar: calendar),
+                  date: date, target: target, isBackfill: isBackfill,
+                  utcOffset: calendar.timeZone.secondsFromGMT(for: date))
+    }
+
+    init(nightID: String, date: Date, target: Date?, isBackfill: Bool = false, utcOffset: Int? = nil) {
         self.nightID = nightID
         self.date = date
         self.target = target
         self.isBackfill = isBackfill
+        self.utcOffset = utcOffset
     }
 
     private enum CodingKeys: String, CodingKey {
-        case nightID, date, target, isBackfill, dateSubsecond
+        case nightID, date, target, isBackfill, dateSubsecond, utcOffset
     }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         nightID = try values.decode(String.self, forKey: .nightID)
+        utcOffset = try values.decodeIfPresent(Int.self, forKey: .utcOffset)
         let storedDate = try values.decode(Date.self, forKey: .date)
         date = storedDate.addingTimeInterval(try values.decodeIfPresent(TimeInterval.self, forKey: .dateSubsecond) ?? 0)
         target = try values.decodeIfPresent(Date.self, forKey: .target)
@@ -30,6 +40,7 @@ struct SleepRecord: Codable, Identifiable, Equatable {
 
     func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(utcOffset, forKey: .utcOffset)
         try values.encode(nightID, forKey: .nightID)
         // Keep the previous ISO date field readable without rounding a late tap into the window.
         let seconds = date.timeIntervalSinceReferenceDate
@@ -63,45 +74,70 @@ enum SleepRules {
         (10, "毛线球"), (14, "月亮抱枕"), (21, "猫爬架"), (30, "窗边吊床")
     ]
 
-    static func progress(records: [SleepRecord], through now: Date, calendar: Calendar) -> NightProgress {
-        let byNight = Dictionary(records.map { ($0.nightID, $0) }, uniquingKeysWith: { first, _ in first })
-        let currentID = BedtimePlanner.nightIdentifier(containing: now, calendar: calendar)
-        // Interpret stored labels with the planner's calendar, independent of the current time zone.
-        var calendar = calendar
+    private static let days: Calendar = {
+        var calendar = Calendar(identifier: .iso8601)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        calendar.firstWeekday = 2
-        calendar.minimumDaysInFirstWeek = 4
-        // Travel can put a saved night ahead of the current local date. Keep its earned progress.
-        guard let firstID = byNight.keys.min(), let firstDay = nightDate(firstID, calendar: calendar),
-              let lastDay = nightDate(max(byNight.keys.max() ?? currentID, currentID), calendar: calendar) else {
-            return NightProgress(streak: 0, lampAvailable: true, gifts: [], nightsToNextGift: 1,
-                                 onTimeTotal: 0, size: .kitten, welcomedBack: false)
-        }
+        return calendar
+    }()
 
+    // UTC midnight represents the local date on which a night began, not the instant of bedtime.
+    private static func nightDay(at date: Date, offset: Int) -> Date {
+        BedtimePlanner.nightDate(containing: date.addingTimeInterval(TimeInterval(offset)), calendar: days)
+    }
+
+    private static func day(of record: SleepRecord, calendar: Calendar) -> Date {
+        if let offset = record.utcOffset { return nightDay(at: record.date, offset: offset) }
+
+        // Old files have only the local label and the tap instant. Search the possible local
+        // nights (UTC−12 through UTC+14) instead of treating the label's year as Gregorian.
+        let anchor = nightDay(at: record.date, offset: 0)
+        for identifier in [calendar.identifier, .gregorian] {
+            var labels = Calendar(identifier: identifier)
+            labels.timeZone = days.timeZone
+            for delta in [0, -1, 1] {
+                if let candidate = days.date(byAdding: .day, value: delta, to: anchor),
+                   BedtimePlanner.nightIdentifier(for: candidate, calendar: labels) == record.nightID {
+                    return candidate
+                }
+            }
+        }
+        return nightDay(at: record.date, offset: calendar.timeZone.secondsFromGMT(for: record.date))
+    }
+
+    static func completedNightIDs(records: [SleepRecord], calendar: Calendar) -> Set<String> {
+        var labels = calendar
+        labels.timeZone = days.timeZone
+        return Set(records.map { BedtimePlanner.nightIdentifier(for: day(of: $0, calendar: calendar), calendar: labels) })
+    }
+
+    static func progress(records: [SleepRecord], through now: Date, calendar: Calendar) -> NightProgress {
+        let byNight = Dictionary(records.map { (day(of: $0, calendar: calendar), $0) }, uniquingKeysWith: { first, _ in first })
+        let currentDay = nightDay(at: now, offset: calendar.timeZone.secondsFromGMT(for: now))
+        // Travel can put a saved night ahead of the current local date. Keep its earned progress.
+        let lastDay = max(byNight.keys.max() ?? currentDay, currentDay)
+        var day = byNight.keys.min() ?? currentDay
         var activeWeek: Date?
         var streak = 0
         var lampAvailable = true
         var onTimeTotal = 0
         var lastWasMiss = false
         var welcomedBack = false
-        var day = firstDay
 
         while day <= lastDay {
-            let id = BedtimePlanner.nightIdentifier(for: day, calendar: calendar)
-            let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+            let week = days.dateInterval(of: .weekOfYear, for: day)?.start ?? day
             if activeWeek != week {
                 lampAvailable = true
                 activeWeek = week
             }
 
-            let record = byNight[id]
+            let record = byNight[day]
             if let record, let target = record.target,
                (-7200...1800).contains(record.date.timeIntervalSince(target)) {
                 streak += 1
                 onTimeTotal += 1
-                if lastWasMiss && id == currentID { welcomedBack = true }
+                if lastWasMiss && day == currentDay { welcomedBack = true }
                 lastWasMiss = false
-            } else if record?.target != nil || (record == nil && id < currentID) {
+            } else if record?.target != nil || (record == nil && day < currentDay) {
                 // A late tap and a completed empty night count alike. Unknown old targets are neutral.
                 if lampAvailable {
                     lampAvailable = false
@@ -111,7 +147,7 @@ enum SleepRules {
                 lastWasMiss = true
             }
 
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            guard let next = days.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }
 
@@ -128,13 +164,5 @@ enum SleepRules {
     static func target(for date: Date, weekdayMinutes: [Int: Int], calendar: Calendar) -> Date? {
         let night = BedtimePlanner.nightDate(containing: date, calendar: calendar)
         return BedtimePlanner.bedtime(forNight: night, weekdayMinutes: weekdayMinutes, calendar: calendar)
-    }
-
-    private static func nightDate(_ id: String, calendar: Calendar) -> Date? {
-        guard id.hasPrefix("cat-night-"), id.count == 18 else { return nil }
-        let digits = id.suffix(8)
-        guard let year = Int(digits.prefix(4)), let month = Int(digits.dropFirst(4).prefix(2)),
-              let day = Int(digits.suffix(2)) else { return nil }
-        return calendar.date(from: DateComponents(year: year, month: month, day: day))
     }
 }

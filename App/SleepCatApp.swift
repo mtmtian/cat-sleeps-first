@@ -93,7 +93,7 @@ private struct SleepCatHomeView: View {
         BedtimePlanner.weekdayMinutes(workday: workdayMinutes, weekend: weekendMinutes)
     }
 
-    private var completedNightIDs: Set<String> { Set(records.map(\.nightID)) }
+    private var completedNightIDs: Set<String> { SleepRules.completedNightIDs(records: records, calendar: .current) }
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -282,11 +282,12 @@ private struct SleepCatHomeView: View {
             return
         }
         let now = Date.now
-        let nightID = BedtimePlanner.nightIdentifier(containing: now)
-        if !records.contains(where: { $0.nightID == nightID }) {
+        let calendar = Calendar.current
+        let target = SleepRules.target(for: now, weekdayMinutes: schedules, calendar: calendar)
+        let record = SleepRecord(date: now, target: target, calendar: calendar)
+        if !completedNightIDs.contains(record.nightID) {
             var updated = records
-            let target = SleepRules.target(for: now, weekdayMinutes: schedules, calendar: .current)
-            updated.insert(SleepRecord(nightID: nightID, date: now, target: target), at: 0)
+            updated.insert(record, at: 0)
             do { try RecordStore.save(updated); records = updated }
             catch { errorMessage = "晚安记录暂时没存好，请再点一次。"; return }
         }

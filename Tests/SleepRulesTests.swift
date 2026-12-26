@@ -3,6 +3,32 @@ import Testing
 @testable import SleepCat
 
 struct SleepRulesTests {
+    @Test func changingCalendarKeepsGiftsAndRecognizesTheSameNightAfterReload() throws {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = calendar.timeZone
+        for (source, destination) in [(calendar, buddhist), (buddhist, calendar)] {
+            let records = (21...29).map { day in
+                let target = date(2026, 12, day, 22)
+                let tap = target.addingTimeInterval([27, 28].contains(day) ? 31 * 60 : 0)
+                return SleepRecord(date: tap, target: target, calendar: source)
+            }
+            let restored = try JSONDecoder().decode([SleepRecord].self, from: JSONEncoder().encode(records))
+            let now = date(2026, 12, 29, 23)
+            let result = SleepRules.progress(records: restored, through: now, calendar: destination)
+            #expect(result == SleepRules.progress(records: records, through: now, calendar: source))
+            #expect(result.streak == 7)
+            #expect(result.gifts.last == "小夜灯")
+            #expect(result.welcomedBack)
+            let ids = SleepRules.completedNightIDs(records: restored, calendar: destination)
+            #expect(ids.contains(BedtimePlanner.nightIdentifier(containing: now, calendar: destination)))
+            var west = destination
+            west.timeZone = TimeZone(identifier: "Pacific/Honolulu")!
+            let moved = SleepRules.progress(records: restored, through: now, calendar: west)
+            #expect(moved.gifts == result.gifts)
+            #expect(moved.streak == result.streak)
+        }
+    }
+
     @Test func weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs() {
         for identifier: Calendar.Identifier in [.buddhist, .republicOfChina, .japanese, .hebrew, .islamicCivil] {
             var local = Calendar(identifier: identifier)
@@ -227,10 +253,11 @@ struct SleepRulesTests {
         let legacy = try #require(RecordStore.load(from: url).first)
         let night = date(2026, 12, 22)
         let target = date(2026, 12, 22, 23, 30)
-        let modern = record(night, at: target.addingTimeInterval(30 * 60 + 0.5), target: target, backfill: true)
+        let modern = SleepRecord(date: target.addingTimeInterval(30 * 60 + 0.5), target: target, calendar: calendar, isBackfill: true)
         try RecordStore.save([legacy, modern], to: url)
         let loaded = try RecordStore.load(from: url)
         let persistedModern = try #require(loaded.first { $0.nightID == modern.nightID })
+        #expect(persistedModern == modern)
         #expect(persistedModern.isBackfill)
         #expect(persistedModern.date == modern.date)
         #expect(persistedModern.target == modern.target)
