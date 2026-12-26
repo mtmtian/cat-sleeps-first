@@ -17,7 +17,7 @@
 | `App/BedtimeScheduler.swift` | 提醒：算哪一晚排哪几条，和系统里已排的对账，增删 |
 | `App/Purr.swift` | 呼噜声播放 |
 | `Resources/` | 占位猫图、图标、`purr.m4a`。来源见 [docs/assets.md](docs/assets.md)。这个目录里的文件都会被打进 app |
-| `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件兼容和规则走查 |
+| `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件损坏 |
 | `UITests/` | 界面测试打开设置、读取主页规则文字并测打卡后起停播放。`NightProbe` 仅在模拟器定义 `P0_LIVE` 时编译，默认不跑 |
 | `SleepCat.xcodeproj/` | app、单元测试和界面测试 target，以及共享 scheme |
 | `.github/workflows/ci.yml` | PR 和 `main` 推送时在标准 Intel macOS 机器上构建、跑默认测试并编译扩展通知探针，在 Ubuntu 上检查代码地图和仓库守则。同一 PR 的新运行取消旧运行，`main` 各次推送独立运行 |
@@ -47,7 +47,7 @@
 
 `SleepRecord` 和 `SleepRules` 在 `App/Rules/SleepRules.swift`，文件读写 `RecordStore` 在 `App/SleepCatApp.swift`。每晚一条 `{nightID, date, target, isBackfill}`，可选的 `dateSubsecond` 保留打卡时间不足一秒的部分，避免重启后把窗口外的打卡算成按时。全部存成一个 JSON 文件，位置是应用沙盒的 `Library/Application Support/SleepCat/sleep-records.json`。旧记录缺少 `target` 时保留但不计作按时或未按时；缺少记录的完整晚仍按未按时处理。规则按稳定晚编号逐日计算，不用当前设置重算历史目标。
 
-`SleepRules.progress(records:through:calendar:)` 纯计算连续晚数、当周留灯、已得礼物、离下一件礼物的晚数、累计按时晚数、体型和是否显示「欢迎回来」。
+`SleepRules.progress(records:through:calendar:)` 纯计算连续晚数、当周留灯、已得礼物、离下一件礼物的晚数、累计按时晚数、体型和是否显示「欢迎回来」。计算周界时沿用生成晚编号的日历。`Tests/SleepRulesTests.swift` 覆盖产品走查表、记录兼容、跨时区和多种日历。
 
 两套就寝时间存在系统偏好里，键是 `workdayBedtimeMinutes` 和 `weekendBedtimeMinutes`，值是从零点起的分钟数。
 

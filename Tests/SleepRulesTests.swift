@@ -2,6 +2,25 @@ import Foundation
 import Testing
 @testable import SleepCat
 
+    @Test func weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs() {
+        for identifier: Calendar.Identifier in [.buddhist, .republicOfChina, .japanese, .hebrew, .islamicCivil] {
+            var local = Calendar(identifier: identifier)
+            local.timeZone = calendar.timeZone
+            func entry(_ target: Date, late: Bool = false) -> SleepRecord {
+                SleepRecord(nightID: BedtimePlanner.nightIdentifier(containing: target, calendar: local),
+                            date: target.addingTimeInterval(late ? 31 * 60 : 0), target: target)
+            }
+            let weekend = [entry(date(2026, 12, 26, 22)), entry(date(2026, 12, 27, 22), late: true)]
+            let before = SleepRules.progress(records: weekend, through: date(2026, 12, 28, 11, 59), calendar: local)
+            let monday = SleepRules.progress(records: weekend, through: date(2026, 12, 28, 12), calendar: local)
+            #expect(!before.lampAvailable)
+            #expect(monday.lampAvailable)
+            #expect(monday.streak == 1)
+            let leap = SleepRules.progress(records: [entry(date(2028, 2, 29, 22))],
+                                           through: date(2028, 3, 1, 3), calendar: local)
+            #expect(leap.onTimeTotal == 1)
+        }
+    }
 struct SleepRulesTests {
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)

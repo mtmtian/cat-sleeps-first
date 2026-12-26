@@ -66,18 +66,18 @@ enum SleepRules {
     static func progress(records: [SleepRecord], through now: Date, calendar: Calendar) -> NightProgress {
         let byNight = Dictionary(records.map { ($0.nightID, $0) }, uniquingKeysWith: { first, _ in first })
         let currentID = BedtimePlanner.nightIdentifier(containing: now, calendar: calendar)
+        // Interpret stored labels with the planner's calendar, independent of the current time zone.
+        var calendar = calendar
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
         // Travel can put a saved night ahead of the current local date. Keep its earned progress.
-        guard let firstID = byNight.keys.min(), let firstDay = nightDate(firstID),
-              let lastDay = nightDate(max(byNight.keys.max() ?? currentID, currentID)) else {
+        guard let firstID = byNight.keys.min(), let firstDay = nightDate(firstID, calendar: calendar),
+              let lastDay = nightDate(max(byNight.keys.max() ?? currentID, currentID), calendar: calendar) else {
             return NightProgress(streak: 0, lampAvailable: true, gifts: [], nightsToNextGift: 1,
                                  onTimeTotal: 0, size: .kitten, welcomedBack: false)
         }
 
-        // Walk the stored day labels without converting historical timestamps to today's zone.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        calendar.firstWeekday = 2
-        calendar.minimumDaysInFirstWeek = 4
         var activeWeek: Date?
         var streak = 0
         var lampAvailable = true
@@ -130,13 +130,11 @@ enum SleepRules {
         return BedtimePlanner.bedtime(forNight: night, weekdayMinutes: weekdayMinutes, calendar: calendar)
     }
 
-    private static func nightDate(_ id: String) -> Date? {
+    private static func nightDate(_ id: String, calendar: Calendar) -> Date? {
         guard id.hasPrefix("cat-night-"), id.count == 18 else { return nil }
         let digits = id.suffix(8)
         guard let year = Int(digits.prefix(4)), let month = Int(digits.dropFirst(4).prefix(2)),
               let day = Int(digits.suffix(2)) else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         return calendar.date(from: DateComponents(year: year, month: month, day: day))
     }
 }
