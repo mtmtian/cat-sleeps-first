@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 #if targetEnvironment(simulator)
 nonisolated final class BedtimeFlow: XCTestCase {
@@ -6,6 +7,38 @@ nonisolated final class BedtimeFlow: XCTestCase {
     func testOpenBothBedtimesAndSave() {
         let app = XCUIApplication()
         app.launch()
+        let cat = app.images["蜷起来睡着的猫"]
+        XCTAssertTrue(cat.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(cat.frame.width, 0)
+        XCTAssertGreaterThan(cat.frame.height, 0)
+        let catImage = cat.screenshot().image
+        guard let source = catImage.cgImage else {
+            XCTFail("首页猫图截图无法解码")
+            return
+        }
+        let sampleWidth = 16
+        let sampleHeight = 16
+        var pixels = [UInt8](repeating: 0, count: sampleWidth * sampleHeight * 4)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        let colors = pixels.withUnsafeMutableBytes { buffer -> Set<UInt32> in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: sampleWidth,
+                height: sampleHeight,
+                bitsPerComponent: 8,
+                bytesPerRow: sampleWidth * 4,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo
+            ) else { return [] }
+            context.interpolationQuality = .high
+            context.draw(source, in: CGRect(x: 0, y: 0, width: sampleWidth, height: sampleHeight))
+            return stride(from: 0, to: buffer.count, by: 4).map { index in
+                let bytes = buffer.bindMemory(to: UInt8.self)
+                return UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
+            }.reduce(into: Set<UInt32>()) { result, color in result.insert(color) }
+        }
+        XCTAssertGreaterThan(colors.count, 8, "首页猫图截图应有可见图案，不能只是空白画面")
         let settings = app.buttons["就寝设置"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
