@@ -6,11 +6,10 @@
 
 | 文件 | 是什么 | 来源 | 许可 | 日期 |
 |---|---|---|---|---|
-| `Resources/purr.m4a` | 占位呼噜声，只用来验证播放 | 原创。由 `Tools/purr.c` 合成 | 随本仓库 | 2026-12-27 |
+| `Resources/purr.m4a` | 幼猫 Chickpea 的真实呼噜声，选段后做 18 Hz 高通、缓慢调平、交叉淡化拼接和首尾渐变，导出 15 分钟单声道 AAC | [Purrfect Sounds · Chickpea](https://ronsen.org/purrfectsounds/)（[原始 WAV](https://ronsen.org/purrfectsounds/purrs/chickpea.wav)），投稿署名 Josh & Jennifer Ronsen | By submitting a sound file you agree to allow anyone to download it and use the file for any purpose. | 2026-12-27 |
 | `Resources/cat.png` | 占位猫图，用在通知和主画面 | 原创。由 `Tools/Cat.swift` 绘制 | 随本仓库 | 2026-12-27 |
 | `Resources/Assets.xcassets/AppIcon.appiconset/Icon.png` | 占位图标 | 原创。由 `Tools/Cat.swift` 绘制 | 随本仓库 | 2026-12-27 |
 
 ## 待换
 
-- `purr.m4a` 要换成小猫踩奶时的真实录音。换的时候同名覆盖，并把上面那一行改成录音的来源链接、作者、许可和取用日期。
-- `cat.png` 和图标等画风定了再换。
+- `cat.png` 和图标仍是占位图，等[贴纸版](adr/0012-sticker-cat-first.md)定稿后再换。
