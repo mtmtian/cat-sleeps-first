@@ -45,9 +45,9 @@
 
 ### 记录
 
-`SleepRecord` 和 `SleepRules` 在 `App/Rules/SleepRules.swift`，文件读写 `RecordStore` 在 `App/SleepCatApp.swift`。每晚一条 `{nightID, date, target, isBackfill}`，可选的 `dateSubsecond` 保留打卡时间不足一秒的部分，避免重启后把窗口外的打卡算成按时。全部存成一个 JSON 文件，位置是应用沙盒的 `Library/Application Support/SleepCat/sleep-records.json`。旧记录缺少 `target` 时保留但不计作按时或未按时；缺少记录的完整晚仍按未按时处理。规则按稳定晚编号逐日计算，不用当前设置重算历史目标。
+`SleepRecord` 和 `SleepRules` 在 `App/Rules/SleepRules.swift`，文件读写 `RecordStore` 在 `App/SleepCatApp.swift`。每晚一条 `{nightID, date, target, isBackfill, utcOffset}`，可选的 `dateSubsecond` 保留打卡时间不足一秒的部分，避免重启后把窗口外的打卡算成按时。全部存成一个 JSON 文件，位置是应用沙盒的 `Library/Application Support/SleepCat/sleep-records.json`。旧记录缺少 `target` 时保留但不计作按时或未按时；缺少记录的完整晚仍按未按时处理。历史目标不随当前设置改变。
 
-`SleepRules.progress(records:through:calendar:)` 纯计算连续晚数、当周留灯、已得礼物、离下一件礼物的晚数、累计按时晚数、体型和是否显示「欢迎回来」。新打卡保存当时的时差 `utcOffset`（秒），按当时当地的中午划分晚，再按 ISO 周一计算。提醒仍用系统日历生成的编号。旧记录没有时差时，在打卡前后相邻的晚里匹配原编号；当前日历和公历均匹配不到时按当前时区还原。`Tests/SleepRulesTests.swift` 覆盖产品走查表、记录兼容、跨时区和多种日历。
+`SleepRules.progress(records:through:calendar:)` 纯计算连续晚数、当周留灯、已得礼物、离下一件礼物的晚数、累计按时晚数、体型和是否显示「欢迎回来」。新打卡保存当时的时差 `utcOffset`（秒），按当时当地的中午划分晚，再按 ISO 周一计算。已打卡的晚按调度器所用的日历生成编号，与提醒计划对账。旧记录没有时差时，在打卡前后相邻的晚里匹配原编号；当前日历和公历均匹配不到时按当前时区还原。`Tests/SleepRulesTests.swift` 覆盖产品走查表、记录兼容、跨时区和多种日历。
 
 两套就寝时间存在系统偏好里，键是 `workdayBedtimeMinutes` 和 `weekendBedtimeMinutes`，值是从零点起的分钟数。
 

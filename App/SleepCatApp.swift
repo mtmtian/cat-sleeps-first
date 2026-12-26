@@ -316,7 +316,7 @@ private struct SleepCatHomeView: View {
         Task {
             do {
                 let allowed = try await scheduler.requestPermissionAndSchedule(weekdayMinutes: schedules,
-                                                                               completedNightIDs: completedNightIDs)
+                                                                               records: records)
                 notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                 guard allowed else { errorMessage = "通知权限未开启，可以稍后在系统设置里打开。"; return }
                 pendingCount = await scheduler.pendingRequests().count
@@ -331,7 +331,7 @@ private struct SleepCatHomeView: View {
         guard let scheduler else { return }
         notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         do {
-            try await scheduler.refresh(weekdayMinutes: schedules, completedNightIDs: completedNightIDs)
+            try await scheduler.refresh(weekdayMinutes: schedules, records: records)
             pendingCount = await scheduler.pendingRequests().count
         }
         catch { errorMessage = "提醒没有更新，请稍后再试。" }

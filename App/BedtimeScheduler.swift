@@ -165,22 +165,22 @@ final class BedtimeScheduler {
     }
 
     func requestPermissionAndSchedule(now: Date = .now, weekdayMinutes: [Int: Int],
-                                      completedNightIDs: Set<String>) async throws -> Bool {
+                                      records: [SleepRecord]) async throws -> Bool {
         var allowed = false
         try await serialize {
             allowed = try await self.center.requestAuthorization(options: [.alert, .sound])
             guard allowed else { return }
-            try await self.refreshNow(now: now, weekdayMinutes: weekdayMinutes, completedNightIDs: completedNightIDs)
+            try await self.refreshNow(now: now, weekdayMinutes: weekdayMinutes, records: records)
         }
         return allowed
     }
 
     /// Keeps future IDs stable, removes stale requests, and fills missing requests after foregrounding.
-    func refresh(now: Date = .now, weekdayMinutes: [Int: Int], completedNightIDs: Set<String>) async throws {
+    func refresh(now: Date = .now, weekdayMinutes: [Int: Int], records: [SleepRecord]) async throws {
         try await serialize {
             let settings = await self.center.notificationSettings()
             guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
-            try await self.refreshNow(now: now, weekdayMinutes: weekdayMinutes, completedNightIDs: completedNightIDs)
+            try await self.refreshNow(now: now, weekdayMinutes: weekdayMinutes, records: records)
         }
     }
 
@@ -190,7 +190,9 @@ final class BedtimeScheduler {
         }
     }
 
-    private func refreshNow(now: Date, weekdayMinutes: [Int: Int], completedNightIDs: Set<String>) async throws {
+    private func refreshNow(now: Date, weekdayMinutes: [Int: Int], records: [SleepRecord]) async throws {
+        // Match the calendar used for the plan, even if system preferences changed while running.
+        let completedNightIDs = SleepRules.completedNightIDs(records: records, calendar: calendar)
         let plan = BedtimePlanner.pendingPlan(now: now, weekdayMinutes: weekdayMinutes,
                                               completedNightIDs: completedNightIDs, calendar: calendar)
         let existing = await center.pendingNotificationRequests()

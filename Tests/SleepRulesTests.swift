@@ -3,6 +3,22 @@ import Testing
 @testable import SleepCat
 
 struct SleepRulesTests {
+    @Test func completedNightStaysExcludedInTheSchedulersCalendar() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = calendar.timeZone
+        let now = date(2026, 12, 27, 22)
+        let record = SleepRecord(date: now, target: date(2026, 12, 27, 23, 30), calendar: calendar)
+        let schedule = BedtimePlanner.weekdayMinutes(workday: 1410, weekend: 1410)
+        for planner in [calendar, buddhist] {
+            let ids = SleepRules.completedNightIDs(records: [record], calendar: planner)
+            let plan = BedtimePlanner.pendingPlan(now: now, weekdayMinutes: schedule,
+                                                  completedNightIDs: ids, calendar: planner, nights: 2)
+            #expect(plan.count == 3)
+            let tomorrow = BedtimePlanner.nightIdentifier(for: date(2026, 12, 28), calendar: planner)
+            #expect(plan.allSatisfy { $0.nightID == tomorrow })
+        }
+    }
+
     @Test func changingCalendarKeepsGiftsAndRecognizesTheSameNightAfterReload() throws {
         var buddhist = Calendar(identifier: .buddhist)
         buddhist.timeZone = calendar.timeZone
@@ -26,6 +42,10 @@ struct SleepRulesTests {
             let moved = SleepRules.progress(records: restored, through: now, calendar: west)
             #expect(moved.gifts == result.gifts)
             #expect(moved.streak == result.streak)
+            if source.identifier == .gregorian {
+                let old = records.map { SleepRecord(nightID: $0.nightID, date: $0.date, target: $0.target) }
+                #expect(SleepRules.progress(records: old, through: now, calendar: west) == moved)
+            }
         }
     }
 

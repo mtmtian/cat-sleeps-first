@@ -85,7 +85,7 @@ enum SleepRules {
         BedtimePlanner.nightDate(containing: date.addingTimeInterval(TimeInterval(offset)), calendar: days)
     }
 
-    private static func day(of record: SleepRecord, calendar: Calendar) -> Date {
+    private static func recordedNight(of record: SleepRecord, calendar: Calendar) -> Date {
         if let offset = record.utcOffset { return nightDay(at: record.date, offset: offset) }
 
         // Old files have only the local label and the tap instant. Search the possible local
@@ -107,11 +107,11 @@ enum SleepRules {
     static func completedNightIDs(records: [SleepRecord], calendar: Calendar) -> Set<String> {
         var labels = calendar
         labels.timeZone = days.timeZone
-        return Set(records.map { BedtimePlanner.nightIdentifier(for: day(of: $0, calendar: calendar), calendar: labels) })
+        return Set(records.map { BedtimePlanner.nightIdentifier(for: recordedNight(of: $0, calendar: calendar), calendar: labels) })
     }
 
     static func progress(records: [SleepRecord], through now: Date, calendar: Calendar) -> NightProgress {
-        let byNight = Dictionary(records.map { (day(of: $0, calendar: calendar), $0) }, uniquingKeysWith: { first, _ in first })
+        let byNight = Dictionary(records.map { (recordedNight(of: $0, calendar: calendar), $0) }, uniquingKeysWith: { first, _ in first })
         let currentDay = nightDay(at: now, offset: calendar.timeZone.secondsFromGMT(for: now))
         // Travel can put a saved night ahead of the current local date. Keep its earned progress.
         let lastDay = max(byNight.keys.max() ?? currentDay, currentDay)
