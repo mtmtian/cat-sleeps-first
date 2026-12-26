@@ -15,7 +15,7 @@
 | `App/SleepCatApp.swift` | SwiftUI 入口、通知展示 delegate、主画面、设置面板、打卡记录的读写 |
 | `App/BedtimeScheduler.swift` | 提醒：算哪一晚排哪几条，和系统里已排的对账，增删 |
 | `App/Purr.swift` | 呼噜声播放 |
-| `Resources/` | 占位猫图、图标、`purr.m4a`。来源见 [docs/assets.md](docs/assets.md)。这个目录里的文件都会被打进 app |
+| `Resources/` | 主画面和提醒共用的 `cat.png`、app 图标、`purr.m4a`。来源见 [docs/assets.md](docs/assets.md)。这个目录里的文件都会被打进 app |
 | `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件损坏 |
 | `UITests/` | 界面测试打开设置、检查两个时间选择器并保存，另测打卡后起停播放。`NightProbe` 仅在模拟器定义 `P0_LIVE` 时编译，默认不跑 |
 | `SleepCat.xcodeproj/` | app、单元测试和界面测试 target，以及共享 scheme |
