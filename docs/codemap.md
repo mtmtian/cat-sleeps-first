@@ -38,9 +38,8 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 
 ### `Tests/SleepRulesTests.swift` (swift)
 
-- function `weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs` (L5)
-- function `weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs::entry` (L9)
-- struct `SleepRulesTests` (L24)
+- struct `SleepRulesTests` (L5)
+- function `SleepRulesTests::weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs::entry` (L10)
 
 ### `Tests/SleepScheduleTests.swift` (swift)
 
@@ -86,8 +85,8 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 - `App/SleepCatApp.swift` `SleepCatHomeView::refreshSchedule` → `App/BedtimeScheduler.swift` `BedtimeScheduler::pendingRequests`
 - `App/SleepCatApp.swift` `SleepCatHomeView::refreshSchedule` → `App/BedtimeScheduler.swift` `BedtimeScheduler::exportPending`
 - `App/SleepCatApp.swift` `SleepCatHomeView::saveSettings` → `App/BedtimeScheduler.swift` `BedtimePlanner::isAllowedBedtime`
-- `Tests/SleepRulesTests.swift` `weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs` → `App/Rules/SleepRules.swift` `SleepRules::progress`
-- `Tests/SleepRulesTests.swift` `weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs::entry` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs` → `App/Rules/SleepRules.swift` `SleepRules::progress`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs::entry` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::record` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::walkthroughRowByRowFromProductTable` → `App/Rules/SleepRules.swift` `SleepRules::progress`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::onTimeWindowIncludesBothExactEdgesButRejectsOneMinuteOutside` → `App/Rules/SleepRules.swift` `SleepRules::progress`

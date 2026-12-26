@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import SleepCat
 
+struct SleepRulesTests {
     @Test func weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs() {
         for identifier: Calendar.Identifier in [.buddhist, .republicOfChina, .japanese, .hebrew, .islamicCivil] {
             var local = Calendar(identifier: identifier)
@@ -21,7 +22,7 @@ import Testing
             #expect(leap.onTimeTotal == 1)
         }
     }
-struct SleepRulesTests {
+
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
         value.timeZone = TimeZone(identifier: "Asia/Taipei")!
