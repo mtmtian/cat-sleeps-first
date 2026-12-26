@@ -19,7 +19,7 @@
 | `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件损坏 |
 | `UITests/` | 界面测试打开设置、检查两个时间选择器并保存，另测打卡后起停播放。`NightProbe` 仅在模拟器定义 `P0_LIVE` 时编译，默认不跑 |
 | `SleepCat.xcodeproj/` | app、单元测试和界面测试 target，以及共享 scheme |
-| `.github/workflows/ci.yml` | PR 和 `main` 推送时的 build、默认测试和代码地图检查 |
+| `.github/workflows/ci.yml` | PR 和 `main` 推送时在标准 Intel macOS 机器上构建并跑默认测试，在 Linux 上检查代码地图。同一 PR 的新运行取消旧运行，`main` 各次推送独立运行 |
 | `Tools/` | 生成占位素材的小程序：`Cat.swift` 画占位猫图，`purr.c` 合成占位音 |
 | `docs/` | 产品规则、协作方式、决策记录 |
 | `.githooks/` | 按 [AGENTS.md](AGENTS.md) 启用后，提交、合并和切分支时刷新本地 CodeGraph 索引 |
