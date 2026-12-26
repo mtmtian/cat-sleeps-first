@@ -1,8 +1,14 @@
 import Foundation
+import UIKit
 import Testing
 @testable import SleepCat
 
 struct SleepScheduleTests {
+    @Test func bundledCatIllustrationIsPresentAndDecodable() throws {
+        let imageURL = try #require(Bundle.main.url(forResource: "cat", withExtension: "png"))
+        #expect(UIImage(contentsOfFile: imageURL.path) != nil)
+    }
+
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
         value.timeZone = TimeZone(identifier: "Asia/Taipei")!

@@ -45,6 +45,7 @@ iPhone app。晚上到点，一只小猫提醒你去睡觉；点「一起睡觉�
    - 改了结构或约束，改 [ARCHITECTURE.md](ARCHITECTURE.md)。
    - 定了新事或推翻旧事，在 [docs/adr/](docs/adr/) 加一条，并更新 [DECISIONS.md](DECISIONS.md)。
    - 踩了新坑，在 [REVIEW.md](REVIEW.md) 加一条。
+   - 修复 bug 或回归时，同时加入能拦同类问题的自动检查；优先编译器、类型或 lint 检查，再用测试。自动检查拦不住的风险写入 `REVIEW.md` 并说明原因。
 4. PR 里写验证证据：跑了什么命令，退出码是多少。
 5. 合并条件见 [docs/collaboration.md](docs/collaboration.md)。
 
@@ -57,6 +58,7 @@ iPhone app。晚上到点，一只小猫提醒你去睡觉；点「一起睡觉�
 - 索引是每台电脑自己生成的，不提交。仓库里只有 [.codegraph/.gitignore](.codegraph/.gitignore)，保证索引文件不会被误提交。
 - `core.hooksPath` 的本地设置对同一克隆的所有分支和工作树生效。启用前先运行 `git config --get core.hooksPath`，再检查 `git rev-parse --git-path hooks` 指向的目录。即使没有设置路径，默认目录也可能已有自定义钩子。
 - 未设置路径且默认目录没有自定义钩子时，运行 `git config core.hooksPath .githooks`。否则保留现有配置与脚本，在原目录的 post-commit、post-merge 和 post-checkout 钩子中调用 `.githooks/update-codegraph`。
+- 自定义钩子调用 `.githooks/update-codegraph` 前先确认脚本存在且可执行，避免切到旧提交时让 Git 操作失败。
 - 只在可信克隆中启用。检查外部贡献时，使用未启用这些钩子的独立克隆，避免执行未审查的脚本。
 - 本机索引推荐固定安装：`npm install --global @colbymchenry/codegraph@1.6.2`。提交、合并和切换分支后会同步索引；CodeGraph 未安装或同步失败不会影响 Git 操作。
 - [`docs/codemap.md`](docs/codemap.md) 是提交进仓库的代码地图。改动 Swift 或 C 源码后运行 `python3 Tools/update_codemap.py` 更新，新增文件先用 `git add <源文件>` 纳入版本管理。运行 `python3 Tools/update_codemap.py --check` 自查。生成和检查都用已跟踪的源码建立独立临时索引。GitHub Actions 会在 PR 和推送到 `main` 时检查地图是否过期。

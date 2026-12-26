@@ -45,6 +45,7 @@ def indexed_sources() -> Iterator[Path]:
         environment = os.environ.copy()
         environment.pop("CODEGRAPH_DIR", None)
         environment["CODEGRAPH_TELEMETRY"] = "0"
+        environment["CODEGRAPH_NO_DOWNLOAD"] = "1"
         subprocess.run([codegraph, "init", str(temporary), "--yes"], check=True, env=environment)
         yield temporary / ".codegraph" / "codegraph.db"
 

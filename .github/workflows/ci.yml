@@ -15,6 +15,7 @@ concurrency:
 jobs:
   ios:
     name: iOS build and default tests
+    needs: codemap
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
@@ -24,7 +25,8 @@ jobs:
       - name: Build
         run: |
           if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' build; then
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
+            SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build; then
             echo 'build exit code: 0'
           else
             status=$?
@@ -35,11 +37,24 @@ jobs:
         run: |
           if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
-            -parallel-testing-enabled NO test; then
+            -parallel-testing-enabled NO SWIFT_STRICT_CONCURRENCY=complete \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES test; then
             echo 'default test exit code: 0'
           else
             status=$?
             echo "default test exit code: $status"
+            exit "$status"
+          fi
+      - name: Compile extended notification probes
+        run: |
+          if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
+            -parallel-testing-enabled NO 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG P0_LIVE' \
+            SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build-for-testing; then
+            echo 'extended probe compilation exit code: 0'
+          else
+            status=$?
+            echo "extended probe compilation exit code: $status"
             exit "$status"
           fi
 
@@ -51,6 +66,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,3 +74,8 @@ jobs:
         run: npm install --global @colbymchenry/codegraph@1.6.2
       - name: Check committed code map
         run: python3 Tools/update_codemap.py --check
+      - name: Check repository guardrails
+        env:
+          GUARDRAIL_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          GUARDRAIL_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 Tools/check_guardrails.py --commits "$GUARDRAIL_BASE_SHA..$GUARDRAIL_HEAD_SHA"
