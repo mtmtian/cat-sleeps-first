@@ -90,6 +90,99 @@ struct SleepRulesTests {
 
     private func afterNight(_ night: Date) -> Date { calendar.date(byAdding: .day, value: 1, to: night)!.addingTimeInterval(2 * 60 * 60) }
 
+    @Test func earlyCheckInCanBeReplacedByAnOnTimeCheckIn() throws {
+        let night = date(2026, 12, 21)
+        let oldTarget = date(2026, 12, 21, 23, 30)
+        let early = SleepRecord(date: date(2026, 12, 21, 20, 30), target: oldTarget, calendar: calendar)
+        let previousNight = record(date(2026, 12, 20))
+        let newTarget = date(2026, 12, 21, 22)
+        let candidate = SleepRecord(date: date(2026, 12, 21, 21), target: newTarget, calendar: calendar)
+
+        let updated = try #require(SleepRules.recording(records: [early, previousNight], candidate: candidate,
+                                                        calendar: calendar))
+        #expect(updated.count == 2)
+        #expect(updated[0] == candidate)
+        #expect(updated[1] == previousNight)
+
+        let progress = SleepRules.progress(records: updated, through: afterNight(night), calendar: calendar)
+        #expect(progress.streak == 2)
+        #expect(progress.onTimeTotal == 2)
+        #expect(progress.lampAvailable)
+    }
+
+    @Test func retapReplacementIncludesBothExactOnTimeEdgesAndRejectsFractionalOutside() throws {
+        let target = date(2026, 12, 21, 23, 30)
+        let early = SleepRecord(date: target.addingTimeInterval(-7201), target: target, calendar: calendar)
+        for offset in [-7200.0, 1800.0] {
+            let candidate = SleepRecord(date: target.addingTimeInterval(offset), target: target, calendar: calendar)
+            let updated = try #require(SleepRules.recording(records: [early], candidate: candidate,
+                                                            calendar: calendar))
+            #expect(updated == [candidate])
+        }
+        for offset in [-7200.5, 1800.5] {
+            let candidate = SleepRecord(date: target.addingTimeInterval(offset), target: target, calendar: calendar)
+            #expect(SleepRules.recording(records: [early], candidate: candidate, calendar: calendar) == nil)
+        }
+    }
+
+    @Test func retapKeepsFirstRecordExceptWhenItWasEarlyAndOldRecordsHaveTargets() throws {
+        let target = date(2026, 12, 21, 23, 30)
+        let early = SleepRecord(date: target.addingTimeInterval(-7201), target: target, calendar: calendar)
+        let candidate = SleepRecord(date: target, target: target, calendar: calendar)
+        let laterOnTime = SleepRecord(date: target.addingTimeInterval(300), target: target, calendar: calendar)
+        let late = SleepRecord(date: target.addingTimeInterval(1801), target: target, calendar: calendar)
+        let earlyAtBoundary = SleepRecord(date: target.addingTimeInterval(-7200), target: target, calendar: calendar)
+        let legacy = SleepRecord(nightID: early.nightID, date: early.date, target: nil)
+        let noTarget = SleepRecord(date: candidate.date, target: nil, calendar: calendar)
+        for (existing, attempt) in [(early, early), (early, late), (candidate, laterOnTime), (late, candidate),
+                                    (earlyAtBoundary, candidate), (legacy, candidate), (early, noTarget)] {
+            #expect(SleepRules.recording(records: [existing], candidate: attempt, calendar: calendar) == nil)
+        }
+        #expect(SleepRules.recording(records: [], candidate: noTarget, calendar: calendar) == [noTarget])
+    }
+
+    @Test func retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload() throws {
+        let now = date(2026, 12, 21, 22)
+        let target = date(2026, 12, 21, 23, 30)
+        let early = SleepRecord(date: target.addingTimeInterval(-7201), target: target, calendar: calendar)
+        let candidate = SleepRecord(date: now, target: target, calendar: calendar)
+        let priorNight = record(date(2026, 12, 20))
+        let updated = try #require(SleepRules.recording(records: [early, priorNight], candidate: candidate,
+                                                        calendar: calendar))
+        let url = FileManager.default.temporaryDirectory.appending(path: "sleep-cat-retap-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try RecordStore.save(updated, to: url)
+        let loaded = try RecordStore.load(from: url)
+        #expect(loaded.count == 2)
+        #expect(loaded.filter { $0.nightID == candidate.nightID }.count == 1)
+        #expect(loaded.first { $0.nightID == candidate.nightID } == candidate)
+
+        let schedule = BedtimePlanner.weekdayMinutes(workday: 1410, weekend: 1410)
+        let completed = SleepRules.completedNightIDs(records: loaded, calendar: calendar)
+        let unfilteredPlan = BedtimePlanner.pendingPlan(now: now, weekdayMinutes: schedule,
+                                                        calendar: calendar, nights: 1)
+        #expect(!unfilteredPlan.isEmpty)
+        #expect(unfilteredPlan.allSatisfy { $0.nightID == candidate.nightID })
+        let plan = BedtimePlanner.pendingPlan(now: now, weekdayMinutes: schedule,
+                                              completedNightIDs: completed, calendar: calendar, nights: 1)
+        #expect(plan.isEmpty)
+        #expect(completed.contains(candidate.nightID))
+    }
+
+    @Test func retapFindsTheSameNightAfterChangingCalendars() throws {
+        let night = date(2026, 12, 21)
+        let target = date(2026, 12, 21, 23, 30)
+        let early = SleepRecord(date: target.addingTimeInterval(-7201), target: target, calendar: calendar)
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = calendar.timeZone
+        let candidate = SleepRecord(date: target, target: target, calendar: buddhist)
+        let updated = try #require(SleepRules.recording(records: [early], candidate: candidate, calendar: buddhist))
+
+        #expect(updated.count == 1)
+        #expect(updated[0] == candidate)
+        #expect(SleepRules.progress(records: updated, through: afterNight(night), calendar: buddhist).streak == 1)
+    }
+
     @Test func walkthroughRowByRowFromProductTable() {
         let monday = date(2026, 12, 21)
         var records: [SleepRecord] = []

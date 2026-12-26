@@ -66,7 +66,9 @@ sequenceDiagram
     participant S as BedtimeScheduler
     participant N as 系统通知中心
     U->>V: 点「一起睡觉」
-    V->>R: 今晚还没记录就写一条
+    opt 今晚还没记录，或原记录太早且这次按时
+        V->>R: 保存这一晚的新记录
+    end
     V->>P: play()
     P-->>U: 开始播放，最长 15 分钟
     V->>S: markAsleep(现在)

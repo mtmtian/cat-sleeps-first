@@ -72,6 +72,7 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 - `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/BedtimeScheduler.swift` `BedtimeScheduler::pendingRequests`
 - `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/BedtimeScheduler.swift` `BedtimeScheduler::exportPending`
 - `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/Purr.swift` `Purr::play`
+- `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/Rules/SleepRules.swift` `SleepRules::recording`
 - `App/SleepCatApp.swift` `SleepCatHomeView::sleepTogether` → `App/Rules/SleepRules.swift` `SleepRules::target`
 - `App/SleepCatApp.swift` `SleepCatHomeView::enableReminders` → `App/BedtimeScheduler.swift` `BedtimeScheduler::requestPermissionAndSchedule`
 - `App/SleepCatApp.swift` `SleepCatHomeView::enableReminders` → `App/BedtimeScheduler.swift` `BedtimeScheduler::pendingRequests`
@@ -90,6 +91,18 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs` → `App/Rules/SleepRules.swift` `SleepRules::progress`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::weeklyLampAndLeapDayUseTheCalendarThatGeneratedNightIDs::entry` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::record` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::earlyCheckInCanBeReplacedByAnOnTimeCheckIn` → `App/Rules/SleepRules.swift` `SleepRules::recording`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::earlyCheckInCanBeReplacedByAnOnTimeCheckIn` → `App/Rules/SleepRules.swift` `SleepRules::progress`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapReplacementIncludesBothExactOnTimeEdgesAndRejectsFractionalOutside` → `App/Rules/SleepRules.swift` `SleepRules::recording`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsFirstRecordExceptWhenItWasEarlyAndOldRecordsHaveTargets` → `App/Rules/SleepRules.swift` `SleepRules::recording`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload` → `App/BedtimeScheduler.swift` `BedtimePlanner::pendingPlan`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload` → `App/BedtimeScheduler.swift` `BedtimePlanner::weekdayMinutes`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload` → `App/Rules/SleepRules.swift` `SleepRules::completedNightIDs`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload` → `App/Rules/SleepRules.swift` `SleepRules::recording`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload` → `App/SleepCatApp.swift` `RecordStore::load`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapKeepsOneSavedNightAndSchedulerExcludesItAfterReload` → `App/SleepCatApp.swift` `RecordStore::save`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapFindsTheSameNightAfterChangingCalendars` → `App/Rules/SleepRules.swift` `SleepRules::recording`
+- `Tests/SleepRulesTests.swift` `SleepRulesTests::retapFindsTheSameNightAfterChangingCalendars` → `App/Rules/SleepRules.swift` `SleepRules::progress`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::walkthroughRowByRowFromProductTable` → `App/Rules/SleepRules.swift` `SleepRules::progress`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::onTimeWindowIncludesBothExactEdgesButRejectsOneMinuteOutside` → `App/Rules/SleepRules.swift` `SleepRules::progress`
 - `Tests/SleepRulesTests.swift` `SleepRulesTests::lateCheckInAfterMidnightUsesPreviousNightTarget` → `App/BedtimeScheduler.swift` `BedtimePlanner::nightIdentifier`
