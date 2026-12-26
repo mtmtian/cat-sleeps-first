@@ -99,19 +99,8 @@ enum BedtimePlanner {
         // Starting yesterday lets a 00:10 bedtime remain attached to the preceding night.
         for dayOffset in -1...nights + 2 {
             guard let night = calendar.date(byAdding: .day, value: dayOffset, to: today),
-                  let weekday = calendar.dateComponents([.weekday], from: night).weekday,
-                  let minuteOfDay = weekdayMinutes[weekday],
-                  isAllowedBedtime(minuteOfDay) else { continue }
-            let hour = minuteOfDay / 60
-            let minute = minuteOfDay % 60
-            let targetDay: Date
-            if hour < 12 {
-                guard let nextDay = calendar.date(byAdding: .day, value: 1, to: night) else { continue }
-                targetDay = nextDay
-            } else {
-                targetDay = night
-            }
-            guard let bedtime = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else { continue }
+                  let bedtime = bedtime(forNight: night, weekdayMinutes: weekdayMinutes, calendar: calendar)
+            else { continue }
             if bedtime.addingTimeInterval(ReminderMoment.lastCall.offset) > now {
                 bedtimes.append((night, bedtime))
             }
@@ -124,6 +113,20 @@ enum BedtimePlanner {
                                 nightID: nightIdentifier(for: item.night, calendar: calendar))
             }
         }
+    }
+
+    static func bedtime(forNight night: Date, weekdayMinutes: [Int: Int], calendar: Calendar) -> Date? {
+        guard let weekday = calendar.dateComponents([.weekday], from: night).weekday,
+              let minuteOfDay = weekdayMinutes[weekday], isAllowedBedtime(minuteOfDay) else { return nil }
+        let hour = minuteOfDay / 60
+        let targetDay: Date
+        if hour < 12 {
+            guard let nextDay = calendar.date(byAdding: .day, value: 1, to: night) else { return nil }
+            targetDay = nextDay
+        } else {
+            targetDay = night
+        }
+        return calendar.date(bySettingHour: hour, minute: minuteOfDay % 60, second: 0, of: targetDay)
     }
 
     static func pendingPlan(now: Date, weekdayMinutes: [Int: Int], completedNightIDs: Set<String> = [],

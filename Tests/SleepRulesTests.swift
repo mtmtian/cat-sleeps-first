@@ -1,0 +1,219 @@
+import Foundation
+import Testing
+@testable import SleepCat
+
+struct SleepRulesTests {
+    private var calendar: Calendar {
+        var value = Calendar(identifier: .gregorian)
+        value.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        value.firstWeekday = 2
+        value.minimumDaysInFirstWeek = 4
+        return value
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    private func record(_ night: Date, at time: Date? = nil, target: Date? = nil, backfill: Bool = false) -> SleepRecord {
+        let bedtime = target ?? date(calendar.component(.year, from: night), calendar.component(.month, from: night),
+                                     calendar.component(.day, from: night), 23, 30)
+        return SleepRecord(nightID: BedtimePlanner.nightIdentifier(for: night, calendar: calendar),
+                           date: time ?? bedtime, target: bedtime, isBackfill: backfill)
+    }
+
+    private func afterNight(_ night: Date) -> Date { calendar.date(byAdding: .day, value: 1, to: night)!.addingTimeInterval(2 * 60 * 60) }
+
+    @Test func walkthroughRowByRowFromProductTable() {
+        let monday = date(2026, 12, 21)
+        var records: [SleepRecord] = []
+        let events: [(Int, Bool)] = [(0, true), (1, true), (2, true), (3, false), (4, true),
+                                     (5, true), (6, true), (7, false), (8, false), (9, true), (10, true)]
+        let expected: [(Int, Bool, [String], Int, String)] = [
+            (1, true, ["猫窝"], 2, "周一按时，得到猫窝"),
+            (2, true, ["猫窝"], 1, "周二按时，还差一晚得到阿贝贝"),
+            (3, true, ["猫窝", "阿贝贝"], 2, "周三按时，得到阿贝贝"),
+            (3, false, ["猫窝", "阿贝贝"], 2, "周四晚了留灯，连续天数不变"),
+            (4, false, ["猫窝", "阿贝贝"], 1, "周五按时，还差一晚得到逗猫棒"),
+            (5, false, ["猫窝", "阿贝贝", "逗猫棒"], 2, "周六按时，得到逗猫棒"),
+            (6, false, ["猫窝", "阿贝贝", "逗猫棒"], 1, "周日按时，离小夜灯还差一晚"),
+            (6, false, ["猫窝", "阿贝贝", "逗猫棒"], 1, "下周一晚了，灯用掉，连续天数不变"),
+            (5, false, ["猫窝", "阿贝贝", "逗猫棒"], 2, "下周二再晚，回到逗猫棒且礼物还在"),
+            (6, false, ["猫窝", "阿贝贝", "逗猫棒"], 1, "下周三按时，还差一晚得到小夜灯"),
+            (7, false, ["猫窝", "阿贝贝", "逗猫棒", "小夜灯"], 3, "下周四按时，得到小夜灯")
+        ]
+
+        #expect(events.count == expected.count)
+        for (event, expectation) in zip(events, expected) {
+            let (index, onTime) = event
+            let (streak, lamp, gifts, remaining, message) = expectation
+            let night = calendar.date(byAdding: .day, value: index, to: monday)!
+            let bedtime = date(calendar.component(.year, from: night), calendar.component(.month, from: night),
+                               calendar.component(.day, from: night), 23, 30)
+            if onTime {
+                records.append(record(night, target: bedtime))
+            } else {
+                records.append(record(night, at: bedtime.addingTimeInterval(31 * 60), target: bedtime))
+            }
+            let result = SleepRules.progress(records: records, through: afterNight(night), calendar: calendar)
+            #expect(result.streak == streak, "\(message)")
+            #expect(result.lampAvailable == lamp, "\(message)")
+            #expect(result.gifts == gifts, "\(message)")
+            #expect(result.nightsToNextGift == remaining, "\(message)")
+        }
+        let lastNight = calendar.date(byAdding: .day, value: events.count - 1, to: monday)!
+        #expect(SleepRules.progress(records: records, through: afterNight(lastNight), calendar: calendar).onTimeTotal == 8)
+    }
+
+    @Test func onTimeWindowIncludesBothExactEdgesButRejectsOneMinuteOutside() {
+        let night = date(2026, 12, 21)
+        let target = date(2026, 12, 21, 23, 30)
+        let samples: [(TimeInterval, Int)] = [(-2 * 3600 - 60, 0), (-2 * 3600, 1), (30 * 60, 1), (31 * 60, 0)]
+        for (offset, expected) in samples {
+            let value = SleepRules.progress(records: [record(night, at: target.addingTimeInterval(offset), target: target)],
+                                            through: afterNight(night), calendar: calendar)
+            #expect(value.onTimeTotal == expected)
+            #expect(value.streak == expected)
+        }
+    }
+
+    @Test func lateCheckInAfterMidnightUsesPreviousNightTarget() throws {
+        let night = date(2026, 12, 21)
+        let checkIn = date(2026, 12, 22, 0, 10)
+        let schedules = Dictionary(uniqueKeysWithValues: (1...7).map { ($0, 10) })
+        let target = try #require(SleepRules.target(for: checkIn, weekdayMinutes: schedules, calendar: calendar))
+        #expect(BedtimePlanner.nightIdentifier(containing: checkIn, calendar: calendar)
+                == BedtimePlanner.nightIdentifier(for: night, calendar: calendar))
+        #expect(calendar.component(.day, from: target) == 22)
+        #expect(calendar.component(.minute, from: target) == 10)
+    }
+
+    @Test func anUnrecordedCompletedNightConsumesTheWeeklyLamp() {
+        let first = date(2026, 12, 21)
+        let through = date(2026, 12, 23, 14)
+        let result = SleepRules.progress(records: [record(first)], through: through, calendar: calendar)
+        #expect(result.streak == 1)
+        #expect(!result.lampAvailable)
+        #expect(result.gifts == ["猫窝"])
+    }
+
+    @Test func emptyCurrentNightDoesNotCountAsMissed() {
+        let first = date(2026, 12, 21)
+        let result = SleepRules.progress(records: [record(first)], through: date(2026, 12, 22, 20), calendar: calendar)
+        #expect(result.lampAvailable)
+        #expect(result.streak == 1)
+    }
+
+    @Test func unrecordedMondayNightRefreshesLampWithoutCountingAMiss() {
+        let saturday = date(2026, 12, 26)
+        let sundayLate = record(date(2026, 12, 27), at: date(2026, 12, 28, 0, 1))
+        let records = [record(saturday), sundayLate]
+        let before = SleepRules.progress(records: records, through: date(2026, 12, 28, 11, 59), calendar: calendar)
+        #expect(!before.lampAvailable)
+        for sample in [records, [record(saturday)]] {
+            let monday = SleepRules.progress(records: sample, through: date(2026, 12, 28, 12), calendar: calendar)
+            #expect(monday.streak == 1)
+            #expect(monday.lampAvailable)
+            #expect(monday.onTimeTotal == 1)
+        }
+    }
+
+    @Test func firstOnTimeNightAfterAMissWelcomesBack() {
+        let first = date(2026, 12, 21)
+        let third = calendar.date(byAdding: .day, value: 2, to: first)!
+        let result = SleepRules.progress(records: [record(first), record(third)], through: afterNight(third), calendar: calendar)
+        #expect(result.welcomedBack)
+    }
+
+    @Test func giftsStayAndRepeatedWeeklyMissesReturnToLastGiftThreshold() {
+        let start = date(2026, 12, 21)
+        var records: [SleepRecord] = []
+        let events: [(Bool, Int)] = [(true, 1), (true, 2), (true, 3), (true, 4), (true, 5),
+                                     (false, 5), (true, 6), (false, 6), (true, 7), (false, 7),
+                                     (true, 8), (false, 7), (false, 7)]
+        for (index, (onTime, expected)) in events.enumerated() {
+            let night = calendar.date(byAdding: .day, value: index, to: start)!
+            let parts = calendar.dateComponents([.year, .month, .day], from: night)
+            let target = date(parts.year!, parts.month!, parts.day!, 23, 30)
+            records.append(record(night, at: onTime ? target : target.addingTimeInterval(31 * 60), target: target))
+            let value = SleepRules.progress(records: records, through: afterNight(night), calendar: calendar)
+            #expect(value.streak == expected)
+            #expect(value.gifts.contains("猫窝"))
+            if index >= 2 { #expect(value.gifts.contains("阿贝贝")) }
+            if index >= 4 { #expect(value.gifts.contains("逗猫棒")) }
+        }
+    }
+
+    @Test func cumulativeOnTimeCountGrowsSizeAtSevenAndThirtyWithoutGoingBack() {
+        let start = date(2026, 12, 21)
+        let records = (0..<30).map { offset in
+            record(calendar.date(byAdding: .day, value: offset, to: start)!)
+        }
+        for (count, size) in [(6, CatSize.kitten), (7, .teen), (29, .teen), (30, .adult)] {
+            let result = SleepRules.progress(records: Array(records.prefix(count)),
+                                             through: records[count - 1].date, calendar: calendar)
+            #expect(result.size == size)
+            #expect(result.onTimeTotal == count)
+        }
+        let afterMiss = SleepRules.progress(records: records, through: date(2027, 1, 23, 12), calendar: calendar)
+        #expect(afterMiss.size == .adult)
+        #expect(afterMiss.onTimeTotal == 30)
+        #expect(afterMiss.gifts == ["猫窝", "阿贝贝", "逗猫棒", "小夜灯", "毛线球", "月亮抱枕", "猫爬架", "窗边吊床"])
+        #expect(afterMiss.nightsToNextGift == 0)
+    }
+
+    @Test func changingBedtimeDoesNotRewriteTargetsAlreadyStored() throws {
+        let night = date(2026, 12, 21)
+        let storedTarget = try #require(SleepRules.target(for: date(2026, 12, 21, 22), weekdayMinutes: [2: 23 * 60 + 30], calendar: calendar))
+        let recordValue = record(night, at: storedTarget, target: storedTarget)
+        let changed = try #require(SleepRules.target(for: date(2026, 12, 21, 22), weekdayMinutes: [2: 22 * 60], calendar: calendar))
+        #expect(storedTarget != changed)
+        #expect(recordValue.target == storedTarget)
+        #expect(SleepRules.progress(records: [recordValue], through: afterNight(night), calendar: calendar).onTimeTotal == 1)
+    }
+
+    @Test func timezoneChangeKeepsRecordedNightIdentifiersAndCountsEachOnlyOnce() {
+        let night = date(2026, 12, 21)
+        let item = record(night)
+        let previous = record(date(2026, 12, 20))
+        var shifted = calendar
+        shifted.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        #expect(BedtimePlanner.nightIdentifier(containing: item.date, calendar: shifted) == previous.nightID)
+        let result = SleepRules.progress(records: [item, previous, item], through: item.date, calendar: shifted)
+        #expect(result.onTimeTotal == 2)
+        #expect(result.streak == 2)
+        #expect(result.lampAvailable)
+    }
+
+    @Test func legacyRecordWithoutTargetLoadsAndDoesNotChangeProgress() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "sleep-cat-legacy-\(UUID().uuidString).json")
+        let bytes = Data("[{\"nightID\":\"cat-night-20261221\",\"date\":\"2026-12-22T07:00:00Z\"}]".utf8)
+        try bytes.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let oldRecord = try #require(RecordStore.load(from: url).first)
+        #expect(oldRecord.target == nil)
+        #expect(!oldRecord.isBackfill)
+        let result = SleepRules.progress(records: [oldRecord], through: date(2026, 12, 22, 14), calendar: calendar)
+        #expect(result.onTimeTotal == 0)
+        #expect(result.streak == 0)
+        #expect(result.lampAvailable)
+    }
+
+    @Test func saveLoadKeepsFractionalCheckInAndReadsLegacyISODateTogether() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "sleep-cat-mixed-\(UUID().uuidString).json")
+        let bytes = Data("[{\"nightID\":\"cat-night-20261221\",\"date\":\"2026-12-22T07:00:00Z\"}]".utf8)
+        try bytes.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let legacy = try #require(RecordStore.load(from: url).first)
+        let night = date(2026, 12, 22)
+        let target = date(2026, 12, 22, 23, 30)
+        let modern = record(night, at: target.addingTimeInterval(30 * 60 + 0.5), target: target, backfill: true)
+        try RecordStore.save([legacy, modern], to: url)
+        let loaded = try RecordStore.load(from: url)
+        let persistedModern = try #require(loaded.first { $0.nightID == modern.nightID })
+        #expect(persistedModern.isBackfill)
+        #expect(persistedModern.date == modern.date)
+        #expect(persistedModern.target == modern.target)
+        #expect(SleepRules.progress(records: [persistedModern], through: afterNight(night), calendar: calendar).onTimeTotal == 0)
+    }
+}
