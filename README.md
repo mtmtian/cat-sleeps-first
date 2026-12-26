@@ -26,12 +26,17 @@ iPhone 上的离线就寝提醒原型。打开 `SleepCat.xcodeproj`，选 `Sleep
 
 ## 本地验证
 
-先用 `xcrun simctl list devices available` 确认 iPhone 模拟器，设置 `SIM` 为对应 UUID。命令在仓库根目录执行。默认测试包含排程测试和真实点击、手动停止播放的界面测试，会写入该模拟器的本晚记录。
+先用 `xcrun simctl list devices available` 确认 iPhone 模拟器，设置 `SIM` 为对应 UUID。命令在仓库根目录执行。默认测试包含排程、猫图显示和真实点击、手动停止播放的界面测试，会写入该模拟器的本晚记录。
+
+先把新文件纳入版本管理。守则检查会在临时目录用替身程序运行仓库的 Git 钩子，只在可信检出中运行。推送前用 `python3 Tools/check_guardrails.py --commits "$(git rev-parse origin/main)..$(git rev-parse HEAD)"` 连同新增提交说明一起检查。代码地图需要 [CodeGraph](AGENTS.md#代码索引codegraph)。
 
 ```sh
+python3 Tools/check_guardrails.py
+python3 Tools/update_codemap.py --check
 dest="platform=iOS Simulator,id=$SIM"
-timeout 200 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" build
-timeout 300 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" -parallel-testing-enabled NO test
+timeout 200 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+timeout 300 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" -parallel-testing-enabled NO SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES test
+timeout 200 xcodebuild -project SleepCat.xcodeproj -scheme SleepCat -destination "$dest" -parallel-testing-enabled NO 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG P0_LIVE' SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build-for-testing
 ```
 
 完整的通知测试使用单独的空白模拟器。按当地时间选择夜间运行，确保 32 分钟后的目标时间和现在都处于同一晚且在支持范围内。下例会把两套就寝时间都设成 32 分钟后，等系统弹出第一条横幅再点「一起睡觉」，完整等待 15 分钟。要单独检查重启时的记录和剩余 39 条，请在另一台新模拟器用 `testNotificationAndRelaunch` 替换 `testNight`。两个检查各自需要空白状态。
