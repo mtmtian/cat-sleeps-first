@@ -31,7 +31,7 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 
 ### `Tests/SleepScheduleTests.swift` (swift)
 
-- struct `SleepScheduleTests` (L5)
+- struct `SleepScheduleTests` (L6)
 
 ### `Tools/Cat.swift` (swift)
 
@@ -46,7 +46,7 @@ CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明�
 
 ### `UITests/BedtimeFlow.swift` (swift)
 
-- class `BedtimeFlow` (L4)
+- class `BedtimeFlow` (L5)
 
 ### `UITests/NightProbe.swift` (swift)
 

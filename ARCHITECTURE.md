@@ -19,11 +19,12 @@
 | `Tests/` | 单元测试（Swift Testing）：排程、跨零点、夏令时、改时间、记录文件损坏 |
 | `UITests/` | 界面测试打开设置、检查两个时间选择器并保存，另测打卡后起停播放。`NightProbe` 仅在模拟器定义 `P0_LIVE` 时编译，默认不跑 |
 | `SleepCat.xcodeproj/` | app、单元测试和界面测试 target，以及共享 scheme |
-| `.github/workflows/ci.yml` | PR 和 `main` 推送时在标准 Intel macOS 机器上构建并跑默认测试，在 Linux 上检查代码地图。同一 PR 的新运行取消旧运行，`main` 各次推送独立运行 |
+| `.github/workflows/ci.yml` | PR 和 `main` 推送时在标准 Intel macOS 机器上构建、跑默认测试并编译扩展通知探针，在 Ubuntu 上检查代码地图和仓库守则。同一 PR 的新运行取消旧运行，`main` 各次推送独立运行 |
 | `Tools/` | 生成占位素材的小程序：`Cat.swift` 画占位猫图，`purr.c` 合成占位音 |
 | `docs/` | 产品规则、协作方式、决策记录 |
 | `.githooks/` | 按 [AGENTS.md](AGENTS.md) 启用后，提交、合并和切分支时刷新本地 CodeGraph 索引 |
 | `Tools/update_codemap.py` | 在临时目录为已跟踪的 Swift 和 C 源文件建立独立索引，生成[代码地图](docs/codemap.md)。CI 用 `--check` 比对，不写回 |
+| `Tools/check_guardrails.py` | 用 Python 标准库检查已跟踪文件、同步目录和新提交说明，核对模拟器静音分支和索引工具的运行环境 |
 
 ## 部件
 
