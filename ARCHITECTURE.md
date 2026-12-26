@@ -88,4 +88,4 @@ sequenceDiagram
 | 早上的画面、补记 | 主画面的另一个状态 | 三个画面是同一个主页在不同时间的样子 |
 | 提醒的开关 | 设置面板 | 三条各有开关，总开关在第一行 |
 | 记录的导出和导入 | `RecordStore` 旁边 | 换手机、删 app 前用 |
-| 正式的猫和礼物 | `Resources/` | 画风还没定，见 [DECISIONS.md](DECISIONS.md) |
+| 正式的猫和礼物 | `Resources/` | 先画贴纸版成猫，见 [决策 0012](docs/adr/0012-sticker-cat-first.md) |

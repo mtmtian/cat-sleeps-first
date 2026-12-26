@@ -50,16 +50,16 @@ Debug 模拟器的应用容器 `Documents` 内有 `pending.json`、`delivery.txt
 
 模拟器每次播放前把播放器音量设为 0，新排的通知也不带提示音。无需改 Mac 音量。使用重新构建的版本，检查 `playback.log` 开始行含 `playing=true volume=0.0`，结束行含 `audioPlayerDidFinishPlaying success=true playing=false`，用 `elapsed` 核对是否约 900 秒。真机保留正常音量和通知提示音，锁屏播放仍需真机验证。
 
-合成音只验证播放流程。选定有授权的小猫踩奶真实录音后，把成品同名覆盖到 `Resources/purr.m4a`，重新构建安装即可，无需改代码或工程。保留录音来源和许可，按要求署名。下列规格针对打包成品，原始录音可保留原格式。
+当前打包的是[幼猫 Chickpea 的真实录音](docs/adr/0011-chickpea-purr.md)。以后换录音时，先核实许可并更新[素材表](docs/assets.md)，再同名替换 `Resources/purr.m4a`，重新构建安装即可。下列规格针对打包成品，原始录音可保留原格式。
 
 - M4A 容器，单条 AAC 音轨，24 kHz，单声道，全长 900 秒，最后 45 秒在文件内渐弱至静音。
 - 项目为控制安装包体积，约定单文件上限 12 MiB（12,582,912 字节），可按 96 kb/s 编码。用 `afinfo Resources/purr.m4a` 和 `stat -f %z Resources/purr.m4a` 核对音轨和大小，用波形检查结尾。此上限是项目预算。
 
 ## 声音与图片的来源和许可
 
-`Tools/purr.c` 为本项目编写，以低频振动、呼吸包络和滤波噪声直接合成占位呼噜声。没有采样、旋律、外部音效库或第三方授权要求，项目可自行使用、修改和商用。文件为单声道 AAC，24 kHz，900 秒。开头 2 秒渐入，最后 45 秒渐弱。播放器启用系统音频后台模式，文件播放一次，依靠播放结束回调释放音频会话，无循环和后台定时器。
+呼噜声取自 Purrfect Sounds，来源、投稿署名和许可原文见[素材表](docs/assets.md)。播放器启用系统音频后台模式，文件播放一次，依靠播放结束回调释放音频会话，无循环和后台定时器。
 
-图片和图标由本项目的 `Tools/Cat.swift` 用几何图形绘制，亦无第三方素材。macOS 下按需重新生成以下资源，建议先在空白目录比较结果。
+占位猫图和图标由本项目的 `Tools/Cat.swift` 用几何图形绘制。`Tools/purr.c` 只用于复现早期的合成占位音。以下命令在 macOS 上把占位音写到临时目录，绘图脚本则会直接覆盖 `Resources` 下的猫图和图标。
 
 ```sh
 work=$(mktemp -d)
@@ -70,4 +70,4 @@ afinfo "$work/purr.m4a"
 swift Tools/Cat.swift
 ```
 
-生成的占位音仅用于复现，勿覆盖选定的真实录音。绘图脚本直接写入 `Resources` 和其中的图标集。
+请勿用临时目录里的合成音覆盖打包的真实录音。
