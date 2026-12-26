@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Render the checked-in source map from the local CodeGraph SQLite index."""
+"""Render the checked-in source map from an isolated temporary CodeGraph index."""
 
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -41,13 +42,16 @@ def indexed_sources() -> Iterator[Path]:
             destination = temporary / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, destination)
-        subprocess.run([codegraph, "init", str(temporary), "--yes"], check=True)
+        environment = os.environ.copy()
+        environment.pop("CODEGRAPH_DIR", None)
+        environment["CODEGRAPH_TELEMETRY"] = "0"
+        subprocess.run([codegraph, "init", str(temporary), "--yes"], check=True, env=environment)
         yield temporary / ".codegraph" / "codegraph.db"
 
 
 def render(database: Path) -> str:
     if not database.is_file():
-        raise RuntimeError("CodeGraph index is missing. Run codegraph init . --yes first.")
+        raise RuntimeError("Temporary CodeGraph index was not created.")
     db = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
     try:
         files = db.execute(
@@ -73,7 +77,7 @@ def render(database: Path) -> str:
     lines = [
         "# 代码地图",
         "",
-        "由 `Tools/update_codemap.py` 从 CodeGraph 本机索引生成。",
+        "由 `Tools/update_codemap.py` 从当前已跟踪 Swift/C 源码建立的独立临时 CodeGraph 索引生成。",
         "提交前需更新此文件；GitHub Actions 会检查它与代码一致。",
         "CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明式绑定可能未完整呈现。",
         "",

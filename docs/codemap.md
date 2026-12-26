@@ -1,6 +1,6 @@
 # 代码地图
 
-由 `Tools/update_codemap.py` 从 CodeGraph 本机索引生成。
+由 `Tools/update_codemap.py` 从当前已跟踪 Swift/C 源码建立的独立临时 CodeGraph 索引生成。
 提交前需更新此文件；GitHub Actions 会检查它与代码一致。
 CodeGraph 的调用关系由静态分析得出，动态派发和 SwiftUI 声明式绑定可能未完整呈现。
 
