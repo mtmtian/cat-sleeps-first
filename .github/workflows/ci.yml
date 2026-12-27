@@ -17,15 +17,43 @@ jobs:
     name: iOS build and default tests
     needs: codemap
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Prepare iOS simulator
+        shell: bash
+        run: |
+          model=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro
+          device=$(xcrun simctl list -j | jq -r --arg model "$model" '
+            (.runtimes | map(select(.isAvailable and .platform == "iOS"))
+             | max_by(.version | split(".") | map(tonumber))) as $latest
+            | first(.devices[$latest.identifier // ""][]?
+                    | select(.isAvailable and .deviceTypeIdentifier == $model) | .udid)
+          ')
+
+          create_simulator() {
+            xcrun simctl create 'SleepCat CI' "$model"
+          }
+
+          if [[ -n "$device" ]]; then
+            echo 'Reusing an available iPhone 17 Pro on the latest iOS runtime.'
+          else
+            echo 'No matching simulator. Creating an iPhone 17 Pro.'
+            if ! device=$(create_simulator); then
+              echo 'Simulator creation failed. Retrying creation once.'
+              xcrun simctl list runtimes available || echo 'Unable to list runtimes.'
+              device=$(create_simulator)
+            fi
+          fi
+          # Cold boots can exceed eight minutes. Share the job deadline with the tests.
+          xcrun simctl bootstatus "$device" -b
+          echo "SIM_DESTINATION=platform=iOS Simulator,id=$device" >> "$GITHUB_ENV"
       - name: Build
         run: |
           if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
+            -destination "$SIM_DESTINATION" -destination-timeout 120 \
             SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build; then
             echo 'build exit code: 0'
           else
@@ -36,7 +64,7 @@ jobs:
       - name: Run default tests
         run: |
           if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
+            -destination "$SIM_DESTINATION" -destination-timeout 120 \
             -parallel-testing-enabled NO SWIFT_STRICT_CONCURRENCY=complete \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES test; then
             echo 'default test exit code: 0'
@@ -48,7 +76,7 @@ jobs:
       - name: Compile extended notification probes
         run: |
           if xcodebuild -project SleepCat.xcodeproj -scheme SleepCat \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' \
+            -destination "$SIM_DESTINATION" -destination-timeout 120 \
             -parallel-testing-enabled NO 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG P0_LIVE' \
             SWIFT_STRICT_CONCURRENCY=complete SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build-for-testing; then
             echo 'extended probe compilation exit code: 0'
